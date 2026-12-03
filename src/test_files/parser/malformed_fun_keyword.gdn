@@ -7,7 +7,7 @@ ffun foo(_: Bool) {
 // Variable(
 //     Symbol"ffun",
 // )
-// Call(
+// FunctionCall(
 //     Expression {
 //         position: Position { ... },
 //         expr_: Variable(

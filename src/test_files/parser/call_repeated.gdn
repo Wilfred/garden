@@ -2,10 +2,10 @@ foo()()
 
 // args: reftest-ast
 // expected stdout:
-// Call(
+// FunctionCall(
 //     Expression {
 //         position: Position { ... },
-//         expr_: Call(
+//         expr_: FunctionCall(
 //             Expression {
 //                 position: Position { ... },
 //                 expr_: Variable(

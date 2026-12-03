@@ -541,7 +541,7 @@ pub(crate) enum Expression_ {
     /// ```garden
     /// x()
     /// ```
-    Call(Rc<Expression>, ParenthesizedArguments),
+    FunctionCall(Rc<Expression>, ParenthesizedArguments),
     /// ```garden
     /// foo.bar(x, y)
     /// ```

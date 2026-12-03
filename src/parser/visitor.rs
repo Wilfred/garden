@@ -204,7 +204,7 @@ pub(crate) trait Visitor {
             Expression_::Variable(var) => {
                 self.visit_expr_variable(var);
             }
-            Expression_::Call(recv, paren_args) => {
+            Expression_::FunctionCall(recv, paren_args) => {
                 // TODO: custom method for this variant
                 self.visit_expr(recv);
                 for arg in &paren_args.arguments {
@@ -439,7 +439,7 @@ pub(crate) trait MutVisitor {
                 self.visit_expr(Rc::make_mut(lhs));
                 self.visit_expr(Rc::make_mut(rhs));
             }
-            Expression_::Call(receiver, args) => {
+            Expression_::FunctionCall(receiver, args) => {
                 self.visit_expr(Rc::make_mut(receiver));
                 for arg in &mut args.arguments {
                     self.visit_expr(Rc::make_mut(&mut arg.expr));

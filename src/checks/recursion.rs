@@ -23,7 +23,7 @@ impl Visitor for RecursionVisitor<'_> {
             let name = &name_sym.name.text;
             let is_self_call = |expr: &Expression| {
                 matches!(&expr.expr_,
-                    Expression_::Call(recv, _) if matches!(&recv.expr_, Expression_::Variable(sym) if sym.name.text == *name)
+                    Expression_::FunctionCall(recv, _) if matches!(&recv.expr_, Expression_::Variable(sym) if sym.name.text == *name)
                 )
             };
 
@@ -121,7 +121,7 @@ fn expr_always_recurses(expr: &Expression, is_self_call: &dyn Fn(&Expression) ->
     }
 
     match &expr.expr_ {
-        Expression_::Call(recv, paren_args) => {
+        Expression_::FunctionCall(recv, paren_args) => {
             if expr_always_recurses(recv, is_self_call) {
                 return true;
             }

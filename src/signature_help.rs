@@ -93,7 +93,7 @@ impl Visitor for CallFinder {
 /// The parenthesized arguments of a call or method call expression.
 fn call_arguments(expr: &Expression) -> Option<&ParenthesizedArguments> {
     match &expr.expr_ {
-        Expression_::Call(_, paren_args) | Expression_::MethodCall(_, _, paren_args) => {
+        Expression_::FunctionCall(_, paren_args) | Expression_::MethodCall(_, _, paren_args) => {
             Some(paren_args)
         }
         _ => None,
@@ -108,7 +108,7 @@ fn resolve_fun_info(
     summary: &TCSummary,
 ) -> Option<(FunInfo, String)> {
     match &call.expr_ {
-        Expression_::Call(callee, _) => match &callee.expr_ {
+        Expression_::FunctionCall(callee, _) => match &callee.expr_ {
             Expression_::Variable(sym) => {
                 let ns = ns.borrow();
                 let value = ns.values.get(&sym.name)?;

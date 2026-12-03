@@ -48,7 +48,7 @@ impl Visitor for UnreachableVisitor {
                 Expression_::Return(_) => {
                     unreachable_reason = Some("Unreachable code after `return`.");
                 }
-                Expression_::Call(recv, _) => {
+                Expression_::FunctionCall(recv, _) => {
                     if let Expression_::Variable(v) = &recv.expr_ {
                         if v.name.as_str() == "error" {
                             unreachable_reason = Some("Unreachable code after `error`.");

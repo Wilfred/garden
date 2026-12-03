@@ -1275,7 +1275,7 @@ impl TypeCheckVisitor<'_> {
                 self.infer_binary_op(pos, lhs, op, rhs, type_bindings, expected_return_ty)
             }
             Expression_::Variable(sym) => self.infer_var(expr_id, sym),
-            Expression_::Call(recv, paren_args) => {
+            Expression_::FunctionCall(recv, paren_args) => {
                 self.infer_call(pos, recv, paren_args, type_bindings, expected_return_ty)
             }
             Expression_::MethodCall(recv, sym, paren_args) => {

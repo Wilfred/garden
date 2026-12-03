@@ -520,7 +520,7 @@ impl Visitor for IndentationVisitor {
 
     fn visit_expr_(&mut self, expr_: &Expression_) {
         // Handle function calls specially to format multiline argument lists
-        if let Expression_::Call(recv, paren_args) = expr_ {
+        if let Expression_::FunctionCall(recv, paren_args) = expr_ {
             self.visit_expr(recv);
             self.fix_function_argument_indentation(paren_args);
 
@@ -595,7 +595,7 @@ impl Visitor for IndentationVisitor {
                 Expression_::Variable(var) => {
                     self.visit_expr_variable(var);
                 }
-                Expression_::Call(_, _) | Expression_::MethodCall(_, _, _) => {
+                Expression_::FunctionCall(_, _) | Expression_::MethodCall(_, _, _) => {
                     // Already handled above
                     unreachable!()
                 }

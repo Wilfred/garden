@@ -107,7 +107,7 @@ impl Visitor for RecursionVariableVisitor {
     }
 
     fn visit_expr(&mut self, expr: &Expression) {
-        if let Expression_::Call(recv, paren_args) = &expr.expr_ {
+        if let Expression_::FunctionCall(recv, paren_args) = &expr.expr_ {
             if let Expression_::Variable(var) = &recv.expr_ {
                 if self.is_current_function(&var.name) {
                     // This is a recursive call. Visit arguments in

@@ -1374,7 +1374,7 @@ pub(crate) fn eval_toplevel_call(
 
     let call_expr = Expression {
         position: Position::todo(vfs_path),
-        expr_: Expression_::Call(Rc::new(recv_expr), paren_args),
+        expr_: Expression_::FunctionCall(Rc::new(recv_expr), paren_args),
         value_is_used: true,
         id: env.id_gen.next(),
     };
@@ -7233,7 +7233,7 @@ fn eval_expr(
                 )));
             }
         }
-        Expression_::Call(receiver, paren_args) => match expr_state {
+        Expression_::FunctionCall(receiver, paren_args) => match expr_state {
             ExpressionState::NotEvaluated => {
                 env.push_expr_to_eval(
                     ExpressionState::PartiallyEvaluated(BlockState::NotBlock),

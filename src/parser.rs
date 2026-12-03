@@ -1268,7 +1268,7 @@ fn parse_expression(
 
                 expr = Expression::new(
                     Position::merge(&expr.position, &arguments.close_paren),
-                    Expression_::Call(Rc::new(expr), arguments),
+                    Expression_::FunctionCall(Rc::new(expr), arguments),
                     id_gen.next(),
                 );
             }
@@ -2551,7 +2551,7 @@ fn set_is_used_expr(expr: &mut Expression, value_is_used: bool) {
             set_is_used_expr(Rc::make_mut(lhs), true);
             set_is_used_expr(Rc::make_mut(rhs), true);
         }
-        Expression_::Call(receiver, args) => {
+        Expression_::FunctionCall(receiver, args) => {
             set_is_used_expr(Rc::make_mut(receiver), true);
             for arg in &mut args.arguments {
                 set_is_used_expr(Rc::make_mut(&mut arg.expr), true);

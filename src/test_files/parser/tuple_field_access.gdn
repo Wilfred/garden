@@ -1,6 +1,7 @@
 fun foo(p) {
     p.0
     p.1
+    if 0 < p.1 {}
 }
 
 // args: reftest-ast
@@ -15,7 +16,7 @@ fun foo(p) {
 //         ),
 //         item_id: Some(
 //             ToplevelItemId(
-//                 12,
+//                 17,
 //             ),
 //         ),
 //         type_params: [],
@@ -51,14 +52,6 @@ fun foo(p) {
 //                 },
 //                 Expression {
 //                     position: Position { ... },
-//                     expr_: IntLiteral(
-//                         0,
-//                     ),
-//                     value_is_used: false,
-//                     id: SyntaxId(6),
-//                 },
-//                 Expression {
-//                     position: Position { ... },
 //                     expr_: DotAccess(
 //                         Expression {
 //                             position: Position { ... },
@@ -66,20 +59,60 @@ fun foo(p) {
 //                                 Symbol"p",
 //                             ),
 //                             value_is_used: true,
-//                             id: SyntaxId(8),
+//                             id: SyntaxId(7),
 //                         },
 //                         Symbol"__placeholder",
 //                     ),
 //                     value_is_used: false,
-//                     id: SyntaxId(10),
+//                     id: SyntaxId(9),
 //                 },
 //                 Expression {
 //                     position: Position { ... },
-//                     expr_: IntLiteral(
-//                         1,
+//                     expr_: If(
+//                         Expression {
+//                             position: Position { ... },
+//                             expr_: BinaryOperator(
+//                                 Expression {
+//                                     position: Position { ... },
+//                                     expr_: IntLiteral(
+//                                         0,
+//                                     ),
+//                                     value_is_used: true,
+//                                     id: SyntaxId(10),
+//                                 },
+//                                 BinaryOperatorSymbol {
+//                                     position: Position { ... },
+//                                     kind: LessThan,
+//                                 },
+//                                 Expression {
+//                                     position: Position { ... },
+//                                     expr_: DotAccess(
+//                                         Expression {
+//                                             position: Position { ... },
+//                                             expr_: Variable(
+//                                                 Symbol"p",
+//                                             ),
+//                                             value_is_used: true,
+//                                             id: SyntaxId(12),
+//                                         },
+//                                         Symbol"__placeholder",
+//                                     ),
+//                                     value_is_used: true,
+//                                     id: SyntaxId(14),
+//                                 },
+//                             ),
+//                             value_is_used: true,
+//                             id: SyntaxId(15),
+//                         },
+//                         Block {
+//                             open_brace: Position { ... },
+//                             exprs: [],
+//                             close_brace: Position { ... },
+//                         },
+//                         None,
 //                     ),
 //                     value_is_used: true,
-//                     id: SyntaxId(11),
+//                     id: SyntaxId(16),
 //                 },
 //             ],
 //             close_brace: Position { ... },
@@ -96,11 +129,20 @@ fun foo(p) {
 // 2|     p.0
 //  |      ^
 // 3|     p.1
-// 4| }
+// 4|     if 0 < p.1 {}
 // Error: Parse error: Garden does not support tuple field access like `.0` or `.1`. Use destructuring instead, for example: `let (x, y) = value`.
 // 
 // -| src/test_files/parser/tuple_field_access.gdn:3:6
 // 1| fun foo(p) {
 // 2|     p.0
 // 3|     p.1
-// 4| }    ^
+//  |      ^
+// 4|     if 0 < p.1 {}
+// 5| }
+// Error: Parse error: Garden does not support tuple field access like `.0` or `.1`. Use destructuring instead, for example: `let (x, y) = value`.
+// 
+// -| src/test_files/parser/tuple_field_access.gdn:4:13
+// 2|     p.0
+// 3|     p.1
+// 4|     if 0 < p.1 {}
+// 5| }           ^

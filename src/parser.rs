@@ -2996,8 +2996,8 @@ fn parse_symbol(
                 message: ErrorMessage(vec![msgtext!("Expected a {description} after this.")]),
                 notes: vec![],
             });
+            tokens.unpop();
         }
-        tokens.unpop();
         return placeholder_symbol(variable_token.position, id_gen);
     }
 

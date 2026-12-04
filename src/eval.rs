@@ -7600,22 +7600,25 @@ fn eval_break(env: &mut Env, expr_value_is_used: bool) {
     // Pop all the currently evaluating expressions until we are no
     // longer inside the innermost loop.
     while let Some((expr_state, expr)) = env.current_frame_mut().exprs_to_eval.pop() {
-        // `exprs_to_eval` interleaves expressions we are currently
-        // inside (in-progress states) with later statements of
-        // enclosing blocks that haven't run yet (`NotEvaluated`). A
-        // `NotEvaluated` loop is scheduled future work, not a loop
-        // we're inside, so discard it like any other expression.
-        let loop_in_progress = !matches!(expr_state, ExpressionState::NotEvaluated);
+        // `exprs_to_eval` contains all the expressions from the current block,
+        // including those after the one currently being evaluated.
+        //
+        // Those later body expressions might themselves be loops, so ensure we
+        // don't confuse them with the outer loop that we've partially
+        // evaluated.
+        if matches!(expr_state, ExpressionState::NotEvaluated) {
+            continue;
+        }
 
         match &expr.expr_ {
-            Expression_::While(_, _) if loop_in_progress => {
+            Expression_::While(_, _) => {
                 env.current_frame_mut()
                     .exprs_to_eval
                     .push((ExpressionState::EvaluatedSubexpressions, Rc::clone(&expr)));
 
                 break;
             }
-            Expression_::ForIn(_, _, _) if loop_in_progress => {
+            Expression_::ForIn(_, _, _) => {
                 // We're exiting the loop early, we need to follow the
                 // pattern of `eval_for_in` and maintain stack
                 // discipline for values pushed for the loop body.

@@ -140,7 +140,7 @@ impl Default for Bindings {
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum BlockState {
     WillRunBlock,
-    DoneRunBlock(usize),
+    DoneRunBlock { values_on_entry: usize },
     // TODO: Clean up function calls and assertions, and we will
     // always be entering blocks for this expression state.
     //
@@ -1740,9 +1740,9 @@ fn eval_while_body(
         // Once we've evaluated the body on this iteration, we might
         // want to evaluate again.
         stack_frame.exprs_to_eval.push((
-            ExpressionState::PartiallyEvaluated(BlockState::DoneRunBlock(
-                stack_frame.evalled_values.len(),
-            )),
+            ExpressionState::PartiallyEvaluated(BlockState::DoneRunBlock {
+                values_on_entry: stack_frame.evalled_values.len(),
+            }),
             Rc::clone(&expr),
         ));
 
@@ -1827,9 +1827,9 @@ fn eval_for_in(
     // `ForIn` dispatch) pops the bindings block that `eval_block`
     // pushes, before the next iteration runs.
     env.push_expr_to_eval(
-        ExpressionState::PartiallyEvaluated(BlockState::DoneRunBlock(
-            env.current_frame().evalled_values.len(),
-        )),
+        ExpressionState::PartiallyEvaluated(BlockState::DoneRunBlock {
+            values_on_entry: env.current_frame().evalled_values.len(),
+        }),
         Rc::clone(&outer_expr),
     );
 
@@ -6783,7 +6783,7 @@ fn eval_expr(
                                 body,
                             )?;
                         }
-                        BlockState::DoneRunBlock(_) => {
+                        BlockState::DoneRunBlock { values_on_entry: _ } => {
                             env.current_frame_mut().bindings.pop_block();
 
                             env.push_expr_to_eval(
@@ -6830,7 +6830,7 @@ fn eval_expr(
                                 body,
                             )?;
                         }
-                        BlockState::DoneRunBlock(_) => {
+                        BlockState::DoneRunBlock { values_on_entry: _ } => {
                             // Pop this iteration's bindings block, then
                             // schedule the next iteration.
                             env.current_frame_mut().bindings.pop_block();
@@ -7643,7 +7643,9 @@ fn eval_break(env: &mut Env, expr_value_is_used: bool) {
                 // should pop the bindings block here too.
                 if matches!(
                     expr_state,
-                    ExpressionState::PartiallyEvaluated(BlockState::DoneRunBlock(_))
+                    ExpressionState::PartiallyEvaluated(BlockState::DoneRunBlock {
+                        values_on_entry: _
+                    })
                 ) {
                     env.current_frame_mut().bindings.pop_block();
                 }
@@ -7676,8 +7678,9 @@ fn eval_continue(env: &mut Env) {
 
         match &expr.expr_ {
             Expression_::While(_, _) => {
-                let ExpressionState::PartiallyEvaluated(BlockState::DoneRunBlock(vals_on_entry)) =
-                    expr_state
+                let ExpressionState::PartiallyEvaluated(BlockState::DoneRunBlock {
+                    values_on_entry: vals_on_entry,
+                }) = expr_state
                 else {
                     unreachable!();
                 };
@@ -7690,8 +7693,9 @@ fn eval_continue(env: &mut Env) {
                 break;
             }
             Expression_::ForIn(_, _, _) => {
-                let ExpressionState::PartiallyEvaluated(BlockState::DoneRunBlock(vals_on_entry)) =
-                    expr_state
+                let ExpressionState::PartiallyEvaluated(BlockState::DoneRunBlock {
+                    values_on_entry: vals_on_entry,
+                }) = expr_state
                 else {
                     unreachable!();
                 };

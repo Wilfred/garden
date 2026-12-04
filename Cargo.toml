@@ -49,7 +49,7 @@ name = "garden"
 path = "src/main.rs"
 
 [dev-dependencies]
-assert_cmd = "2.0.14"
-escargot = "0.5"
-goldentests = "1.4.2"
-predicates = "3"
+assert_cmd = "2.2.2"
+escargot = "1.0.1"
+goldentests = "1.4.4"
+predicates = "3.1.4"

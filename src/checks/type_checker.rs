@@ -1272,7 +1272,7 @@ impl TypeCheckVisitor<'_> {
                 self.infer_struct_literal(name_sym, fields, type_bindings, expected_return_ty)
             }
             Expression_::BinaryOperator(lhs, op, rhs) => {
-                self.infer_binary_op(pos, lhs, op, rhs, type_bindings, expected_return_ty)
+                self.infer_binary_op(lhs, op, rhs, type_bindings, expected_return_ty)
             }
             Expression_::Variable(sym) => self.infer_var(expr_id, sym),
             Expression_::FunctionCall(recv, paren_args) => {
@@ -1910,7 +1910,6 @@ impl TypeCheckVisitor<'_> {
 
     fn infer_binary_op(
         &mut self,
-        pos: &Position,
         lhs: &Expression,
         op: &BinaryOperatorSymbol,
         rhs: &Expression,
@@ -1948,17 +1947,27 @@ impl TypeCheckVisitor<'_> {
 
                 if !is_subtype(&lhs_ty, &rhs_ty) && !is_subtype(&rhs_ty, &lhs_ty) {
                     self.diagnostics.push(Diagnostic {
-                        notes: vec![],
+                            notes: vec![(
+                                ErrorMessage(vec![
+                                    msgtext!("This has type "),
+                                    msgcode!("{}", lhs_ty),
+                                    msgtext!("."),
+                                ]),
+                                lhs.position.clone(),
+                            ), (
+                                ErrorMessage(vec![
+                                    msgtext!("This has type "),
+                                    msgcode!("{}", rhs_ty),
+                                    msgtext!("."),
+                                ]),
+                                rhs.position.clone(),
+                            )],
                         fixes: vec![],
                         severity: Severity::Warning,
                         message: ErrorMessage(vec![
-                            msgtext!("You should compare values of the same type, but got "),
-                            msgcode!("{}", lhs_ty),
-                            msgtext!(" and "),
-                            msgcode!("{}", rhs_ty),
-                            msgtext!("."),
+                            msgtext!("You are comparing values of different types."),
                         ]),
-                        position: pos.clone(),
+                        position: op.position.clone(),
                     });
                 }
 

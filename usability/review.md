@@ -6,24 +6,24 @@ criterion that user programs and editor input must never panic or hang the Rust
 host. The most urgent findings concern interpreter/parser robustness, generic
 type soundness, module isolation, and incomplete exception handling.
 
-This review contains **52 improvement candidates**, ordered by expected benefit
+This review contains **48 improvement candidates**, ordered by expected benefit
 for shipping a reliable language. They include confirmed bugs, warning and
 documentation gaps, and deliberately lower-priority design/API requests. They
-are not 52 independent root causes. Related reproductions are grouped, and
+are not 48 independent root causes. Related reproductions are grouped, and
 existing finding IDs are retained so earlier commits remain traceable; IDs are
 not priority numbers. No language implementation changes were made.
 
 The list accounts for fixes merged through
-[`58f60ac3`](https://github.com/Wilfred/garden/commit/58f60ac3019e578b31b15dddd0f6d7206472381e).
+[`5951c883`](https://github.com/Wilfred/garden/commit/5951c8835680312b6f651ce5cc61702a89d0e115).
 Resolved items are omitted; partially resolved items retain their IDs with
 narrowed scope. The saved evidence, exercise experiences and validation results
 below describe the original review baseline unless stated otherwise.
 
 | Priority | Release significance | Candidates |
 | --- | --- | ---: |
-| P0 | Release blockers: host failures, broken type/module guarantees, nonworking accepted syntax | 12 |
+| P0 | Release blockers: host failures, broken type/module guarantees, nonworking accepted syntax | 11 |
 | P1 | High-value correctness, failure reporting, validation and essential API work | 11 |
-| P2 | Diagnostics, documented semantics, usable APIs and documentation clarity | 25 |
+| P2 | Diagnostics, documented semantics, usable APIs and documentation clarity | 22 |
 | P3 | Optional convenience and migration hints with false-positive tradeoffs | 4 |
 
 The first release gate should be: no host panic/hang on bounded input, sound
@@ -35,12 +35,6 @@ not misclassified implementation bugs.
 ## Prioritized findings
 
 ### P0 — Fix before claiming production readiness
-
-#### F57 — Continue inside an argument corrupts the loop stack
-
-`for x in [1] { println(string_repr((x, continue))) }` passes check but run panics because the next loop index is a function value. Pending argument values survive continue. Unwind intermediate values together with expressions/bindings. The saved continue_argument.gdn is a small runtime-stack regression case.
-
-Evidence: [continue_argument.gdn](robustness/continue_argument.gdn) · [captured parser/runtime output](evidence/robustness.json).
 
 #### F61 — Generic struct field access loses concrete type arguments
 
@@ -214,18 +208,6 @@ Evidence: [39_inference.gdn](probes/39_inference.gdn) · [captured check/run out
 
 Evidence: [50_boolean_guard.gdn](probes/50_boolean_guard.gdn) · [operator:ampamp.md](../website/operator:ampamp.md) · [operator:pipepipe.md](../website/operator:pipepipe.md) · [captured check/run output](evidence/probes.json).
 
-#### F22 — Console EOF is encoded as an error string
-
-read_line represents normal EOF with Err("End of input.") (35). Console apps cannot distinguish EOF from I/O failure by type; `Result<Option<String>, ...>` would make that distinction explicit.
-
-Evidence: [35_eof.gdn](probes/35_eof.gdn) · [captured check/run output](evidence/probes.json).
-
-#### F24 — Unsupported tuple access causes extra parser errors
-
-unsupported tuple access gets a helpful destructuring suggestion followed by an unrelated missing-comma error (24). Preserve the good first message and reduce cascades after recognized unsupported constructs.
-
-Evidence: [24_tuple_access.gdn](probes/24_tuple_access.gdn) · [captured check/run output](evidence/probes.json).
-
 #### F27 — Basic floating point math APIs are missing
 
 no Float.sqrt (54) or transcendental functions in the prelude. Escape-time rendering works, but smooth coloring, distances, rotations need common math functions.
@@ -273,12 +255,6 @@ Evidence: [77_mut.gdn](probes/77_mut.gdn) · [captured check/run output](evidenc
 `for i in 0..3` suggests tuple destructuring (70). The problem is the Rust-style range. Suggest `range(0, 3)` and leave tuple-access guidance for actual tuple expressions.
 
 Evidence: [70_rust_range.gdn](probes/70_rust_range.gdn) · [captured check/run output](evidence/probes.json).
-
-#### F40 — Logical negation errors omit the working alternative
-
-`if !False` only says unrecognized `!` (72). Point to `not(False)`, just as String + already points to ^. Semicolons (66) could similarly suggest removal instead of only rejecting the character.
-
-Evidence: [72_bang_not.gdn](probes/72_bang_not.gdn) · [captured check/run output](evidence/probes.json).
 
 #### F41 — List indexing errors omit the get API
 
@@ -450,7 +426,7 @@ the same likely scaling limitation; this review has not benchmarked it.
 - Unicode string APIs consistently use codepoints. Private module access is rejected, and invalid byte/text file operations fail with Garden errors.
 
 These successes are controls, not claims of general soundness. Checked programs
-that fail because of F57/F61/F62/F63/F74/F75 are specifically distinguished from
+that fail because of F61/F62/F63/F74/F75 are specifically distinguished from
 intentional throws, failed assertions on ordinary input, and unchecked programs
 that already failed static checking.
 

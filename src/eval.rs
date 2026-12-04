@@ -131,6 +131,11 @@ impl Default for Bindings {
     }
 }
 
+/// For expressions that have multiple steps of evaluation, track what
+/// step we've done so far.
+///
+/// Applies to `for ... in`, `while`, `match` and `if`. See
+/// `ExpressionState::PartiallyEvaluated` for further discussion.
 #[allow(clippy::enum_variant_names)]
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum BlockState {

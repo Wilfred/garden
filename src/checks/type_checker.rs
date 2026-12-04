@@ -1587,13 +1587,19 @@ impl TypeCheckVisitor<'_> {
                 unify_and_solve_ty(&recv_decl_ty, &receiver_ty, &mut ty_var_env);
 
                 let mut arg_tys = vec![];
-                for arg in &paren_args.arguments {
-                    let arg_ty = self.infer_expr(&arg.expr, type_bindings, expected_return_ty);
+                for (i, arg) in paren_args.arguments.iter().enumerate() {
+                    let param_ty = param_decl_tys.get(i);
+                    let arg_ty = self.infer_arg(
+                        &arg.expr,
+                        param_ty,
+                        &ty_var_env,
+                        type_bindings,
+                        expected_return_ty,
+                    );
+                    if let Some(param_ty) = param_ty {
+                        unify_and_solve_ty(param_ty, &arg_ty, &mut ty_var_env);
+                    }
                     arg_tys.push((arg_ty, arg.expr.position.clone(), arg.comma.clone()));
-                }
-
-                for (param_ty, (arg_ty, _, _)) in param_decl_tys.iter().zip(arg_tys.iter()) {
-                    unify_and_solve_ty(param_ty, arg_ty, &mut ty_var_env);
                 }
 
                 let params = param_decl_tys
@@ -1683,6 +1689,63 @@ impl TypeCheckVisitor<'_> {
         }
     }
 
+    /// Infer the type of a call argument. If the argument is a
+    /// function literal and the parameter is a function type, use
+    /// the parameter type for unannotated literal parameters, so
+    /// `[1].map(fun(x) { x + 1 })` infers `x` as `Int`.
+    fn infer_arg(
+        &mut self,
+        arg_expr: &Expression,
+        param_ty: Option<&Type>,
+        ty_var_env: &TypeVarEnv,
+        type_bindings: &TypeVarEnv,
+        expected_return_ty: &Type,
+    ) -> Type {
+        if let (
+            Expression_::FunLiteral(fun_info),
+            Some(Type::Fun {
+                params: param_params,
+                ..
+            }),
+        ) = (&arg_expr.expr_, param_ty)
+        {
+            if fun_info.params.params.len() == param_params.len() {
+                // Annotated literal parameters keep their annotation,
+                // so any mismatch is reported against the call's
+                // parameter rather than here.
+                let params = fun_info
+                    .params
+                    .params
+                    .iter()
+                    .zip(param_params)
+                    .map(|(lit_param, param_ty)| match &lit_param.hint {
+                        Some(hint) => {
+                            Type::from_hint(hint, &self.env.types, type_bindings).unwrap_or_err_ty()
+                        }
+                        None if has_unsolved_ty_vars(param_ty, ty_var_env) => Type::Any,
+                        None => substitute_ty_vars(param_ty, ty_var_env),
+                    })
+                    .collect();
+
+                let expected_ty = Type::Fun {
+                    type_params: vec![],
+                    params,
+                    return_: Box::new(Type::Any),
+                    name_sym: None,
+                };
+                return self.check_expr(
+                    &expected_ty,
+                    arg_expr,
+                    type_bindings,
+                    expected_return_ty,
+                    None,
+                );
+            }
+        }
+
+        self.infer_expr(arg_expr, type_bindings, expected_return_ty)
+    }
+
     fn infer_call(
         &mut self,
         pos: &Position,
@@ -1718,14 +1781,19 @@ impl TypeCheckVisitor<'_> {
                 }
 
                 let mut arg_tys = vec![];
-                for arg in &paren_args.arguments {
-                    let arg_ty = self.infer_expr(&arg.expr, type_bindings, expected_return_ty);
-
+                for (i, arg) in paren_args.arguments.iter().enumerate() {
+                    let param_ty = params.get(i);
+                    let arg_ty = self.infer_arg(
+                        &arg.expr,
+                        param_ty,
+                        &ty_var_env,
+                        type_bindings,
+                        expected_return_ty,
+                    );
+                    if let Some(param_ty) = param_ty {
+                        unify_and_solve_ty(param_ty, &arg_ty, &mut ty_var_env);
+                    }
                     arg_tys.push((arg_ty, arg.expr.position.clone(), arg.comma.clone()));
-                }
-
-                for (param_ty, (arg_ty, _, _)) in params.iter().zip(arg_tys.iter()) {
-                    unify_and_solve_ty(param_ty, arg_ty, &mut ty_var_env);
                 }
 
                 let params = params
@@ -1947,26 +2015,29 @@ impl TypeCheckVisitor<'_> {
 
                 if !is_subtype(&lhs_ty, &rhs_ty) && !is_subtype(&rhs_ty, &lhs_ty) {
                     self.diagnostics.push(Diagnostic {
-                            notes: vec![(
+                        notes: vec![
+                            (
                                 ErrorMessage(vec![
                                     msgtext!("This has type "),
                                     msgcode!("{}", lhs_ty),
                                     msgtext!("."),
                                 ]),
                                 lhs.position.clone(),
-                            ), (
+                            ),
+                            (
                                 ErrorMessage(vec![
                                     msgtext!("This has type "),
                                     msgcode!("{}", rhs_ty),
                                     msgtext!("."),
                                 ]),
                                 rhs.position.clone(),
-                            )],
+                            ),
+                        ],
                         fixes: vec![],
                         severity: Severity::Warning,
-                        message: ErrorMessage(vec![
-                            msgtext!("You are comparing values of different types."),
-                        ]),
+                        message: ErrorMessage(vec![msgtext!(
+                            "You are comparing values of different types."
+                        )]),
                         position: op.position.clone(),
                     });
                 }
@@ -3079,6 +3150,27 @@ fn substitute_ty_vars(ty: &Type, ty_var_env: &TypeVarEnv) -> Type {
                 None => ty.clone(), // TODO: define an error type
             }
         }
+    }
+}
+
+/// Does `ty` contain a type parameter in `ty_var_env` that hasn't
+/// been solved yet?
+fn has_unsolved_ty_vars(ty: &Type, ty_var_env: &TypeVarEnv) -> bool {
+    match ty {
+        Type::Error { .. } | Type::Any => false,
+        Type::Tuple(elem_tys) => elem_tys
+            .iter()
+            .any(|ty| has_unsolved_ty_vars(ty, ty_var_env)),
+        Type::Fun {
+            params, return_, ..
+        } => {
+            params.iter().any(|ty| has_unsolved_ty_vars(ty, ty_var_env))
+                || has_unsolved_ty_vars(return_, ty_var_env)
+        }
+        Type::UserDefined { args, .. } => {
+            args.iter().any(|ty| has_unsolved_ty_vars(ty, ty_var_env))
+        }
+        Type::TypeParameter(name) => matches!(ty_var_env.get(name), Some(None)),
     }
 }
 

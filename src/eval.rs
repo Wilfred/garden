@@ -7660,15 +7660,20 @@ fn eval_continue(env: &mut Env) {
     // Pop all the currently evaluating expressions until we are back
     // at the loop.
     while let Some((expr_state, expr)) = env.current_frame_mut().exprs_to_eval.pop() {
-        // As in `eval_break`, a `NotEvaluated` loop is a pending
-        // statement of an enclosing block, not a loop we're inside,
-        // so skip it.
-        if !matches!(expr_state, ExpressionState::NotEvaluated)
-            && matches!(
-                expr.expr_,
-                Expression_::While(_, _) | Expression_::ForIn(_, _, _)
-            )
-        {
+        // `exprs_to_eval` contains all the expressions from the current block,
+        // including those after the one currently being evaluated.
+        //
+        // Those later body expressions might themselves be loops, so ensure we
+        // don't confuse them with the outer loop that we've partially
+        // evaluated.
+        if matches!(expr_state, ExpressionState::NotEvaluated) {
+            continue;
+        }
+
+        if matches!(
+            expr.expr_,
+            Expression_::While(_, _) | Expression_::ForIn(_, _, _)
+        ) {
             // TODO: this needs to clean up any items pushed to the value stack.
             // E.g. in `1 + continue`.
 

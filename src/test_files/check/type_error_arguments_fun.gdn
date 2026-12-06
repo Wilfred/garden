@@ -2,6 +2,13 @@
     print(123)
 }
 
+fun print_untyped(x) {
+  print(x)
+  print([x].first().or_throw())
+}
+
+print_untyped(1)
+
 // args: check
 // expected exit status: 1
 // expected stdout:
@@ -14,4 +21,26 @@
 // ----| __prelude.gdn:1022:21
 // 1022| public fun print(_: String): Unit {
 //     |                     ^^^^^^ Note: The parameter `_` is declared with type `String` here.
-
+// 
+// Error: Expected a `String` but got an `Any`.
+// 
+// -| src/test_files/check/type_error_arguments_fun.gdn:6:9
+// 5| fun print_untyped(x) {
+// 6|   print(x)        ^ Note: `x` has no type annotation, so its type is `Any`. Consider adding one, e.g. `x: String`.
+//  |         ^
+// 7|   print([x].first().or_throw())
+// 8| }
+// ----| __prelude.gdn:1022:21
+// 1022| public fun print(_: String): Unit {
+//     |                     ^^^^^^ Note: The parameter `_` is declared with type `String` here.
+// 
+// Error: Expected a `String` but got an `Any`.
+// 
+// -| src/test_files/check/type_error_arguments_fun.gdn:7:9
+// 5| fun print_untyped(x) {
+// 6|   print(x)        ^ Note: This expression has type `Any` because `x` has no type annotation. Consider adding one here.
+// 7|   print([x].first().or_throw())
+// 8| }       ^^^^^^^^^^^^^^^^^^^^^^
+// ----| __prelude.gdn:1022:21
+// 1022| public fun print(_: String): Unit {
+//     |                     ^^^^^^ Note: The parameter `_` is declared with type `String` here.

@@ -18,6 +18,7 @@ use rustc_hash::FxHashMap;
 use vfs::VfsPathBuf;
 use visitor::MutVisitor;
 
+use crate::diagnostics::Autofix;
 use crate::{msgcode, msglink, msgtext};
 
 // TODO: implement precedence using Pratt parsing, as discussed in
@@ -31,6 +32,7 @@ pub(crate) enum ParseError {
         /// Extra information that's relevant to why we have an error in the
         /// primary position.
         notes: Vec<(ErrorMessage, Position)>,
+        fixes: Vec<Autofix>,
     },
     Incomplete {
         message: ErrorMessage,
@@ -122,6 +124,7 @@ fn check_required_token<'a>(
                         msgtext!(" after this."),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
                 ok = false;
 
@@ -186,6 +189,7 @@ fn parse_integer(
                         msgtext!("."),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
 
                 Expression::new(
@@ -205,6 +209,7 @@ fn parse_integer(
                 msgtext!("."),
             ]),
             notes: vec![],
+            fixes: vec![],
         });
 
         // Choose an arbitrary value that's hopefully unlikely to
@@ -242,6 +247,7 @@ fn parse_float(
                 msgtext!("."),
             ]),
             notes: vec![],
+            fixes: vec![],
         });
 
         // Choose an arbitrary value that's hopefully unlikely to
@@ -313,6 +319,7 @@ fn parse_tuple_literal_or_parentheses(
                         msgtext!("."),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
 
                 break;
@@ -424,6 +431,7 @@ fn parse_dict_literal_items(
                         msgtext!(" after this."),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
 
                 continue;
@@ -524,6 +532,7 @@ fn parse_assert(
                 msgtext!("."),
             ]),
             notes: vec![],
+            fixes: vec![],
         });
 
         return Expression::new(position, Expression_::Invalid, id_gen.next());
@@ -539,6 +548,7 @@ fn parse_assert(
                 msgtext!("."),
             ]),
             notes: vec![],
+            fixes: vec![],
         });
     }
 
@@ -762,6 +772,7 @@ fn unescape_string(token: &Token<'_>) -> (Vec<ParseError>, String) {
                             msgtext!(" are supported."),
                         ]),
                         notes: vec![],
+                        fixes: vec![],
                     });
 
                     // Treat \z as \\z.
@@ -858,6 +869,7 @@ fn parse_simple_expression(
             position: error_position,
             message: ErrorMessage(vec![msgtext!("Expected an expression after this.")]),
             notes: vec![],
+            fixes: vec![],
         });
 
         return Expression::new(token.position, Expression_::Invalid, id_gen.next());
@@ -1091,6 +1103,7 @@ fn parse_pattern(
                         msgtext!(" instead."),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
             }
         }
@@ -1156,6 +1169,7 @@ fn parse_comma_separated_exprs(
                         msgtext!(" after this."),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
 
                 // Attempt to recover a reasonable AST.
@@ -1311,6 +1325,7 @@ fn parse_expression(
                             "Expected a method or field name after this."
                         )]),
                         notes: vec![],
+                        fixes: vec![],
                     });
 
                     let variable = placeholder_symbol(token.position, id_gen);
@@ -1348,6 +1363,7 @@ fn parse_expression(
                             "Expected a namespace symbol after this."
                         )]),
                         notes: vec![],
+                        fixes: vec![],
                     });
 
                     let variable = placeholder_symbol(token.position, id_gen);
@@ -1375,6 +1391,7 @@ fn parse_expression(
                         ),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
 
                 tokens.pop();
@@ -1578,6 +1595,7 @@ fn parse_definition(
             position: token.position,
             message: ErrorMessage(vec![Text("Expected a definition".to_owned())]),
             notes: vec![],
+            fixes: vec![],
         });
         return None;
     }
@@ -1630,6 +1648,7 @@ fn parse_enum_body(
                         msgtext!("."),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
                 break;
             }
@@ -1814,6 +1833,7 @@ fn parse_test(
                     msgtext!("."),
                 ]),
                 notes: vec![],
+                fixes: vec![],
             });
         }
     }
@@ -1892,6 +1912,7 @@ fn parse_import(
                 msgtext!("."),
             ]),
             notes: vec![],
+            fixes: vec![],
         });
         placeholder_symbol(path_token.position.clone(), id_gen)
     };
@@ -1963,6 +1984,7 @@ fn parse_type_arguments(
                         msgtext!("."),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
                 break token.position;
             }
@@ -2026,6 +2048,7 @@ fn parse_type_params(
                         msgtext!("."),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
                 break;
             }
@@ -2157,6 +2180,7 @@ fn parse_type_hint(
                 msgtext!(" instead."),
             ]),
             notes: vec![],
+            fixes: vec![],
         });
     }
 
@@ -2199,6 +2223,7 @@ fn parse_colon_and_hint_opt(
                 msgtext!(" before this type hint."),
             ]),
             notes: vec![],
+            fixes: vec![],
         });
 
         let type_hint = parse_type_hint(tokens, id_gen, diagnostics);
@@ -2272,6 +2297,7 @@ fn parse_parameters(
                         msgtext!("."),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
                 break;
             }
@@ -2318,6 +2344,7 @@ fn parse_parameters(
                     ErrorMessage(vec![msgtext!("The previous occurrence is here.")]),
                     (*prev_pos).clone(),
                 )],
+                fixes: vec![],
             });
         } else {
             seen.insert(param_name, &param.symbol.position);
@@ -2387,6 +2414,7 @@ fn parse_struct_fields(
                         msgtext!("."),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
                 break;
             }
@@ -2735,6 +2763,7 @@ fn parse_method(
                 msgtext!("."),
             ]),
             notes: vec![],
+            fixes: vec![],
         });
 
         // Use placeholders so we can continue parsing.
@@ -2945,6 +2974,7 @@ fn parse_let_destination(
                         ErrorMessage(vec![msgtext!("The previous occurrence is here.")]),
                         (*prev_pos).clone(),
                     )],
+                    fixes: vec![],
                 });
             } else {
                 seen.insert(name, &symbol.position);
@@ -2989,12 +3019,14 @@ fn parse_symbol(
                     msgtext!("."),
                 ]),
                 notes: vec![],
+                fixes: vec![],
             });
         } else {
             diagnostics.push(ParseError::Invalid {
                 position: prev_token_pos,
                 message: ErrorMessage(vec![msgtext!("Expected a {description} after this.")]),
                 notes: vec![],
+                fixes: vec![],
             });
             tokens.unpop();
         }
@@ -3020,6 +3052,7 @@ fn parse_symbol(
                         msgtext!(" is a keyword and cannot be used as a variable name."),
                     ]),
                     notes: vec![],
+                    fixes: vec![],
                 });
             } else {
                 // We expected a name, but we just saw a keyword on a later
@@ -3036,6 +3069,7 @@ fn parse_symbol(
                     position: prev_token_pos,
                     message: ErrorMessage(vec![msgtext!("Expected a symbol after this.")]),
                     notes: vec![],
+                    fixes: vec![],
                 });
                 tokens.unpop();
             }
@@ -3123,6 +3157,7 @@ fn parse_assign_update(
                     msgtext!("."),
                 ]),
                 notes: vec![],
+                fixes: vec![],
             });
             AssignUpdateKind::Add
         }

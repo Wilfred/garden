@@ -1700,9 +1700,38 @@ fn parse_variant(
 
     let mut payload_hint = None;
     if peeked_symbol_is(tokens, "(") {
-        tokens.pop();
-        payload_hint = Some(parse_type_hint(tokens, id_gen, diagnostics));
-        require_token(tokens, diagnostics, ")");
+        // Parse the parentheses like a tuple, so `Foo(A, B)` is
+        // reported as a single error.
+        let mut hint = parse_tuple_type_hint(tokens, id_gen, diagnostics);
+        if hint.args.len() > 1 {
+            let tuple_src = hint.as_src();
+            diagnostics.push(ParseError::Invalid {
+                position: hint.position.clone(),
+                message: ErrorMessage(vec![
+                    msgtext!(
+                        "Enum variants can only contain a single value. Use a tuple instead: "
+                    ),
+                    msgcode!("{}({})", name_symbol.name, tuple_src),
+                    msgtext!("."),
+                ]),
+                notes: vec![],
+                fixes: vec![Autofix {
+                    description: format!("Use a tuple {tuple_src}"),
+                    position: hint.position.clone(),
+                    new_text: format!("({tuple_src})"),
+                }],
+            });
+            payload_hint = Some(hint);
+        } else if hint.args.is_empty() {
+            diagnostics.push(ParseError::Invalid {
+                position: hint.sym.position.clone(),
+                message: ErrorMessage(vec![msgtext!("Expected a type name after this.")]),
+                notes: vec![],
+                fixes: vec![],
+            });
+        } else {
+            payload_hint = hint.args.pop();
+        }
     }
 
     VariantInfo {

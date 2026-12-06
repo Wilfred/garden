@@ -1947,26 +1947,29 @@ impl TypeCheckVisitor<'_> {
 
                 if !is_subtype(&lhs_ty, &rhs_ty) && !is_subtype(&rhs_ty, &lhs_ty) {
                     self.diagnostics.push(Diagnostic {
-                            notes: vec![(
+                        notes: vec![
+                            (
                                 ErrorMessage(vec![
                                     msgtext!("This has type "),
                                     msgcode!("{}", lhs_ty),
                                     msgtext!("."),
                                 ]),
                                 lhs.position.clone(),
-                            ), (
+                            ),
+                            (
                                 ErrorMessage(vec![
                                     msgtext!("This has type "),
                                     msgcode!("{}", rhs_ty),
                                     msgtext!("."),
                                 ]),
                                 rhs.position.clone(),
-                            )],
+                            ),
+                        ],
                         fixes: vec![],
                         severity: Severity::Warning,
-                        message: ErrorMessage(vec![
-                            msgtext!("You are comparing values of different types."),
-                        ]),
+                        message: ErrorMessage(vec![msgtext!(
+                            "You are comparing values of different types."
+                        )]),
                         position: op.position.clone(),
                     });
                 }

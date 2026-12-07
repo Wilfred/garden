@@ -1,22 +1,92 @@
-let max = 9223372036854775807
-let min = -9223372036854775808
+test in_range {
+  assert((9223372036854775806 + 1) == 9223372036854775807)
+  assert((-9223372036854775807 - 1) == -9223372036854775808)
+  assert(((-2) ** 63) == -9223372036854775808)
+}
 
-assert((max + 1) == min)
-assert((min - 1) == max)
-assert((max * 2) == -2)
-assert((min / -1) == min)
-assert((min % -1) == 0)
-assert((2 ** 63) == min)
-assert((2 ** 64) == 0)
+test add_overflow {
+  9223372036854775807 + 1
+}
 
-let n = max
-n += 1
-assert(n == (max + 1))
-n -= 1
-assert(n == (min - 1))
-n -= -1
-assert(n == (max + 1))
-n += -1
-assert(n == (min - 1))
+test subtract_underflow {
+  -9223372036854775808 - 1
+}
 
-// args: run
+test multiply_overflow {
+  9223372036854775807 * 2
+}
+
+test divide_overflow {
+  -9223372036854775808 / -1
+}
+
+test remainder_overflow {
+  -9223372036854775808 % -1
+}
+
+test power_overflow {
+  2 ** 63
+}
+
+test add_assign_overflow {
+  let n = 9223372036854775807
+  n += 1
+}
+
+test subtract_assign_underflow {
+  let n = -9223372036854775808
+  n -= 1
+}
+
+// args: test
+// expected exit status: 1
+// expected stdout:
+// Failed: add_overflow
+// Exception: Integer overflow in `9223372036854775807 + 1`.
+// -| src/test_files/runtime/integer_overflow.gdn:8:3	 test add_overflow
+// 8|   9223372036854775807 + 1
+//  |   ^^^^^^^^^^^^^^^^^^^^^^^
+// 
+// Failed: subtract_underflow
+// Exception: Integer overflow in `-9223372036854775808 - 1`.
+// --| src/test_files/runtime/integer_overflow.gdn:12:3	 test subtract_underflow
+// 12|   -9223372036854775808 - 1
+//   |   ^^^^^^^^^^^^^^^^^^^^^^^^
+// 
+// Failed: multiply_overflow
+// Exception: Integer overflow in `9223372036854775807 * 2`.
+// --| src/test_files/runtime/integer_overflow.gdn:16:3	 test multiply_overflow
+// 16|   9223372036854775807 * 2
+//   |   ^^^^^^^^^^^^^^^^^^^^^^^
+// 
+// Failed: divide_overflow
+// Exception: Integer overflow in `-9223372036854775808 / -1`.
+// --| src/test_files/runtime/integer_overflow.gdn:20:3	 test divide_overflow
+// 20|   -9223372036854775808 / -1
+//   |   ^^^^^^^^^^^^^^^^^^^^^^^^^
+// 
+// Failed: remainder_overflow
+// Exception: Integer overflow in `-9223372036854775808 % -1`.
+// --| src/test_files/runtime/integer_overflow.gdn:24:3	 test remainder_overflow
+// 24|   -9223372036854775808 % -1
+//   |   ^^^^^^^^^^^^^^^^^^^^^^^^^
+// 
+// Failed: power_overflow
+// Exception: Integer overflow in `2 ** 63`.
+// --| src/test_files/runtime/integer_overflow.gdn:28:3	 test power_overflow
+// 28|   2 ** 63
+//   |   ^^^^^^^
+// 
+// Failed: add_assign_overflow
+// Exception: Integer overflow in `9223372036854775807 + 1`.
+// --| src/test_files/runtime/integer_overflow.gdn:33:3	 test add_assign_overflow
+// 33|   n += 1
+//   |   ^^^^^^
+// 
+// Failed: subtract_assign_underflow
+// Exception: Integer overflow in `-9223372036854775808 - 1`.
+// --| src/test_files/runtime/integer_overflow.gdn:38:3	 test subtract_assign_underflow
+// 38|   n -= 1
+//   |   ^^^^^^
+// 
+// Ran 9 tests: 1 passed and 8 failed.

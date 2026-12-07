@@ -1929,7 +1929,7 @@ fn eval_assign_update(
     let rhs_value = env
         .pop_value()
         .unwrap_or_else(|| panic!("Popped an empty value stack for `{}`", op.as_src()));
-    let Value_::Int(rhs_num) = rhs_value.as_ref() else {
+    let Value_::Int(rhs_num) = *rhs_value.as_ref() else {
         return Err((
             RestoreValues(vec![rhs_value.clone()]),
             EvalError::Exception(ExceptionInfo {
@@ -1939,10 +1939,16 @@ fn eval_assign_update(
         ));
     };
 
-    let new_value_num = match op {
-        AssignUpdateKind::Add => var_value_num.wrapping_add(*rhs_num),
-        AssignUpdateKind::Subtract => var_value_num.wrapping_sub(*rhs_num),
+    let (new_value_num, operator) = match op {
+        AssignUpdateKind::Add => (var_value_num.checked_add(rhs_num), "+"),
+        AssignUpdateKind::Subtract => (var_value_num.checked_sub(rhs_num), "-"),
     };
+    let new_value_num = new_value_num.ok_or_else(|| {
+        (
+            RestoreValues(vec![rhs_value]),
+            integer_overflow_error(position, *var_value_num, operator, rhs_num),
+        )
+    })?;
     env.current_frame_mut()
         .bindings
         .set_existing(variable, Value::new(Value_::Int(new_value_num)));
@@ -2218,6 +2224,17 @@ fn eval_equality_binop(env: &mut Env, expr_value_is_used: bool, op: &BinaryOpera
     }
 }
 
+fn integer_overflow_error(position: &Position, lhs: i64, operator: &str, rhs: i64) -> EvalError {
+    EvalError::Exception(ExceptionInfo {
+        position: position.clone(),
+        message: ErrorMessage(vec![
+            msgtext!("Integer overflow in "),
+            msgcode!("{lhs} {operator} {rhs}"),
+            msgtext!("."),
+        ]),
+    })
+}
+
 fn eval_int_binop(
     env: &mut Env,
     expr_value_is_used: bool,
@@ -2282,10 +2299,21 @@ fn eval_int_binop(
         }
     };
 
+    let checked_int = |result: Option<i64>| {
+        result
+            .map(|num| Value::new(Value_::Int(num)))
+            .ok_or_else(|| {
+                (
+                    RestoreValues(vec![lhs_value.clone(), rhs_value.clone()]),
+                    integer_overflow_error(position, lhs_num, op.kind.as_src(), rhs_num),
+                )
+            })
+    };
+
     let value = match op.kind {
-        BinaryOperatorKind::Add => Value::new(Value_::Int(lhs_num.wrapping_add(rhs_num))),
-        BinaryOperatorKind::Subtract => Value::new(Value_::Int(lhs_num.wrapping_sub(rhs_num))),
-        BinaryOperatorKind::Multiply => Value::new(Value_::Int(lhs_num.wrapping_mul(rhs_num))),
+        BinaryOperatorKind::Add => checked_int(lhs_num.checked_add(rhs_num))?,
+        BinaryOperatorKind::Subtract => checked_int(lhs_num.checked_sub(rhs_num))?,
+        BinaryOperatorKind::Multiply => checked_int(lhs_num.checked_mul(rhs_num))?,
         BinaryOperatorKind::Divide => {
             if rhs_num == 0 {
                 return Err((
@@ -2300,7 +2328,7 @@ fn eval_int_binop(
                 ));
             }
 
-            Value::new(Value_::Int(lhs_num.wrapping_div(rhs_num)))
+            checked_int(lhs_num.checked_div(rhs_num))?
         }
         BinaryOperatorKind::Modulo => {
             if rhs_num == 0 {
@@ -2316,7 +2344,7 @@ fn eval_int_binop(
                 ));
             }
 
-            Value::new(Value_::Int(lhs_num.wrapping_rem_euclid(rhs_num)))
+            checked_int(lhs_num.checked_rem_euclid(rhs_num))?
         }
         BinaryOperatorKind::Exponent => {
             if rhs_num < 0 {
@@ -2347,7 +2375,7 @@ fn eval_int_binop(
                 ));
             }
 
-            Value::new(Value_::Int(lhs_num.wrapping_pow(rhs_num as u32)))
+            checked_int(lhs_num.checked_pow(rhs_num as u32))?
         }
         BinaryOperatorKind::BitwiseAnd => Value::new(Value_::Int(lhs_num & rhs_num)),
         BinaryOperatorKind::BitwiseOr => Value::new(Value_::Int(lhs_num | rhs_num)),

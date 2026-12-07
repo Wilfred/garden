@@ -535,6 +535,10 @@ pub(crate) enum Expression_ {
     /// ```
     BinaryOperator(Rc<Expression>, BinaryOperatorSymbol, Rc<Expression>),
     /// ```garden
+    /// -x
+    /// ```
+    Negate(Rc<Expression>),
+    /// ```garden
     /// x
     /// ```
     Variable(Symbol),

@@ -7379,6 +7379,16 @@ fn eval_expr(
             return Err((RestoreValues(vec![]),
                         (EvalError::Exception(ExceptionInfo { position: expr_position.clone(), message: ErrorMessage(vec![msgtext!("Tried to evaluate a syntactically invalid expression. Check your code parses correctly.")]) }))));
         }
+        Expression_::Negate(_) => {
+            // TODO: evaluate negation.
+            return Err((
+                RestoreValues(vec![]),
+                (EvalError::Exception(ExceptionInfo {
+                    position: expr_position.clone(),
+                    message: ErrorMessage(vec![msgtext!("Negation is not yet supported.")]),
+                })),
+            ));
+        }
         Expression_::Assert(expr) => {
             match expr_state {
                 ExpressionState::NotEvaluated => match binop_for_assert(expr) {

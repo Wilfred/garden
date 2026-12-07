@@ -1,0 +1,53 @@
+let x = -foo.bar + baz
+
+// args: reftest-ast
+// expected stdout:
+// Let(
+//     Symbol(
+//         Symbol"x",
+//     ),
+//     None,
+//     Expression {
+//         position: Position { ... },
+//         expr_: BinaryOperator(
+//             Expression {
+//                 position: Position { ... },
+//                 expr_: Negate(
+//                     Expression {
+//                         position: Position { ... },
+//                         expr_: DotAccess(
+//                             Expression {
+//                                 position: Position { ... },
+//                                 expr_: Variable(
+//                                     Symbol"foo",
+//                                 ),
+//                                 value_is_used: true,
+//                                 id: SyntaxId(2),
+//                             },
+//                             Symbol"bar",
+//                         ),
+//                         value_is_used: true,
+//                         id: SyntaxId(4),
+//                     },
+//                 ),
+//                 value_is_used: true,
+//                 id: SyntaxId(5),
+//             },
+//             BinaryOperatorSymbol {
+//                 position: Position { ... },
+//                 kind: Add,
+//             },
+//             Expression {
+//                 position: Position { ... },
+//                 expr_: Variable(
+//                     Symbol"baz",
+//                 ),
+//                 value_is_used: true,
+//                 id: SyntaxId(7),
+//             },
+//         ),
+//         value_is_used: true,
+//         id: SyntaxId(8),
+//     },
+// )
+

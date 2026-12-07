@@ -201,6 +201,9 @@ pub(crate) trait Visitor {
                 self.visit_expr(lhs);
                 self.visit_expr(rhs);
             }
+            Expression_::Negate(inner) => {
+                self.visit_expr(inner);
+            }
             Expression_::Variable(var) => {
                 self.visit_expr_variable(var);
             }
@@ -431,6 +434,7 @@ pub(crate) trait MutVisitor {
             | Expression_::AssignUpdate(_, _, inner)
             | Expression_::Return(Some(inner))
             | Expression_::Assert(inner)
+            | Expression_::Negate(inner)
             | Expression_::DotAccess(inner, _)
             | Expression_::NamespaceAccess(inner, _) => {
                 self.visit_expr(Rc::make_mut(inner));

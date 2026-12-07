@@ -1261,11 +1261,29 @@ fn parse_call_arguments(
 /// if a { b } else { c }
 /// while z { foo() }
 /// ```
-fn parse_expression(
+/// Parse a negation, such as `-foo`, or an expression followed by
+/// calls, field accesses or namespace accesses.
+///
+/// Negation binds less tightly than these, so `-foo.bar()` is
+/// `-(foo.bar())`.
+fn parse_negation_or_postfix(
     tokens: &mut TokenStream,
     id_gen: &mut IdGenerator,
     diagnostics: &mut Vec<ParseError>,
 ) -> Expression {
+    if let Some(token) = tokens.peek() {
+        if token.text == "-" {
+            tokens.pop();
+            let operand = parse_negation_or_postfix(tokens, id_gen, diagnostics);
+
+            return Expression::new(
+                Position::merge(&token.position, &operand.position),
+                Expression_::Negate(Rc::new(operand)),
+                id_gen.next(),
+            );
+        }
+    }
+
     let mut expr = parse_expression_no_trailing(tokens, id_gen, diagnostics);
 
     loop {
@@ -1375,6 +1393,27 @@ fn parse_expression(
                     );
                 }
             }
+            _ => break,
+        }
+        assert!(
+            tokens.idx > start_idx,
+            "The parser should always make forward progress."
+        );
+    }
+
+    expr
+}
+
+fn parse_expression(
+    tokens: &mut TokenStream,
+    id_gen: &mut IdGenerator,
+    diagnostics: &mut Vec<ParseError>,
+) -> Expression {
+    let mut expr = parse_negation_or_postfix(tokens, id_gen, diagnostics);
+
+    loop {
+        let start_idx = tokens.idx;
+        match tokens.peek() {
             Some(token) if matches!(token.text, "=" | "+=" | "-=") => {
                 // Reject field assignments such as `s.n = 1` or `s.n += 1`.
                 let Expression_::DotAccess(_, field) = &expr.expr_ else {
@@ -2571,6 +2610,7 @@ fn set_is_used_expr(expr: &mut Expression, value_is_used: bool) {
         | Expression_::AssignUpdate(_, _, inner)
         | Expression_::Return(Some(inner))
         | Expression_::Assert(inner)
+        | Expression_::Negate(inner)
         | Expression_::DotAccess(inner, _)
         | Expression_::NamespaceAccess(inner, _) => {
             set_is_used_expr(Rc::make_mut(inner), true);

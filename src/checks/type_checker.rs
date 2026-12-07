@@ -1337,6 +1337,11 @@ impl TypeCheckVisitor<'_> {
             Expression_::Parentheses(paren) => {
                 self.infer_expr(&paren.expr, type_bindings, expected_return_ty)
             }
+            Expression_::Negate(inner) => {
+                // TODO: type check negation.
+                self.infer_expr(inner, type_bindings, expected_return_ty);
+                Type::error("Negation is not yet supported.")
+            }
             Expression_::Invalid => {
                 // We've already emitted a parse error, so use the
                 // bottom type to prevent later type errors.

@@ -1,0 +1,18 @@
+enum Button {
+  Replace(String, List<String>, Int),
+  Octal,
+}
+
+// args: check
+// expected exit status: 1
+// expected stdout:
+// Error: Enum variants can only contain a single value. Use a tuple instead: `Replace((String, List<String>, Int))`.
+// 
+// -| src/test_files/check/enum_variant_multiple_payloads.gdn:2:10
+// 1| enum Button {
+// 2|   Replace(String, List<String>, Int),
+// 3|   Octal, ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+// 4| }
+
+
+// expected stderr: 1 issue can be fixed automatically (use `--fix`).

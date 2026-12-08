@@ -2919,10 +2919,11 @@ fn parse_let_destination(
     id_gen: &mut IdGenerator,
     diagnostics: &mut Vec<ParseError>,
 ) -> LetDestination {
-    if peeked_symbol_is(tokens, "(") {
+    if let Some(open_paren) = tokens.peek().filter(|t| t.text == "(") {
         tokens.pop();
 
         let mut symbols = vec![];
+        let mut nested_positions = vec![];
         loop {
             if tokens.is_empty() || peeked_symbol_is(tokens, ")") {
                 require_token(tokens, diagnostics, ")");
@@ -2930,6 +2931,33 @@ fn parse_let_destination(
             }
 
             let start_idx = tokens.idx;
+
+            if let Some(open_paren) = tokens.peek().filter(|t| t.text == "(") {
+                // Consume the whole nested group, so `((a, b), c)` is
+                // reported as a single error.
+                let mut position = open_paren.position.clone();
+                let mut depth = 0;
+                while let Some(token) = tokens.peek() {
+                    match token.text {
+                        "(" => depth += 1,
+                        ")" => depth -= 1,
+                        "=" | "=>" | "{" | "}" => break,
+                        _ => {}
+                    }
+                    tokens.pop();
+                    position = Position::merge(&position, &token.position);
+                    if depth == 0 {
+                        break;
+                    }
+                }
+                nested_positions.push(position.clone());
+                symbols.push(placeholder_symbol(position, id_gen));
+
+                if !peeked_symbol_is(tokens, ")") {
+                    require_token(tokens, diagnostics, ",");
+                }
+                continue;
+            }
 
             let symbol = parse_symbol(tokens, id_gen, diagnostics, None);
             if symbol.is_placeholder() {
@@ -2951,6 +2979,33 @@ fn parse_let_destination(
                 tokens.idx > start_idx,
                 "The parser should always make forward progress."
             );
+        }
+
+        if !nested_positions.is_empty() {
+            let mut position = open_paren.position.clone();
+            if let Some(close_paren) = tokens.prev() {
+                position = Position::merge(&position, &close_paren.position);
+            }
+            diagnostics.push(ParseError::Invalid {
+                position,
+                message: ErrorMessage(vec![msgtext!("Nested destructuring is not supported.")]),
+                notes: nested_positions
+                    .into_iter()
+                    .map(|pos| {
+                        (
+                            ErrorMessage(vec![
+                                msgtext!(
+                                    "Use a variable here, then destructure it with a separate "
+                                ),
+                                msgcode!("let"),
+                                msgtext!("."),
+                            ]),
+                            pos,
+                        )
+                    })
+                    .collect(),
+                fixes: vec![],
+            });
         }
 
         let mut seen: FxHashMap<&str, &Position> = FxHashMap::default();

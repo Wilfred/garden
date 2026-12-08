@@ -1700,9 +1700,45 @@ fn parse_variant(
 
     let mut payload_hint = None;
     if peeked_symbol_is(tokens, "(") {
-        tokens.pop();
+        let open_paren = tokens.pop().unwrap();
         payload_hint = Some(parse_type_hint(tokens, id_gen, diagnostics));
-        require_token(tokens, diagnostics, ")");
+
+        // People occasionally write `VariantName(Foo, Bar)` instead
+        // of `VariantName((Foo, Bar))`, give them guidance.
+        let mut bad_payload = false;
+        if peeked_symbol_is(tokens, ",") {
+            bad_payload = true;
+            tokens.pop();
+
+            loop {
+                parse_type_hint(tokens, id_gen, diagnostics);
+                if peeked_symbol_is(tokens, ",") {
+                    tokens.pop();
+                } else {
+                    break;
+                }
+            }
+        }
+
+        let close_paren = require_token(tokens, diagnostics, ")");
+
+        if bad_payload {
+            let payload_position = Position::merge(&open_paren.position, &close_paren.position);
+
+            // TODO: Provide an autofix.
+            diagnostics.push(ParseError::Invalid {
+                position: payload_position.clone(),
+                message: ErrorMessage(vec![
+                    msgcode!("enum"),
+                    msgtext!(" variants can only have a single payload."),
+                ]),
+                notes: vec![(
+                    ErrorMessage(vec![msgtext!("Consider using a tuple here.")]),
+                    payload_position,
+                )],
+                fixes: vec![],
+            });
+        }
     }
 
     VariantInfo {

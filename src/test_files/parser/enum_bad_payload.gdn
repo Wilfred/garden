@@ -1,0 +1,43 @@
+enum Foo {
+  Bar(Int, String),
+}
+
+// args: reftest-ast
+// expected stdout:
+// Enum(
+//     EnumInfo {
+//         pos: Position { ... },
+//         visibility: CurrentFile,
+//         doc_comment: None,
+//         name_sym: TypeSymbol"Foo",
+//         type_params: [],
+//         variants: [
+//             VariantInfo {
+//                 visibility: CurrentFile,
+//                 name_sym: Symbol"Bar",
+//                 payload_hint: Some(
+//                     TypeHint {
+//                         sym: TypeSymbol"Int",
+//                         args: [],
+//                         position: Position { ... },
+//                     },
+//                 ),
+//                 comma: Some(
+//                     Position { ... },
+//                 ),
+//             },
+//         ],
+//     },
+// )
+
+
+// expected stderr:
+// Error: Parse error: `enum` variants can only have a single payload.
+// 
+// -| src/test_files/parser/enum_bad_payload.gdn:2:6
+// 1| enum Foo {
+// 2|   Bar(Int, String),
+//  |      ^^^^^^^^^^^^^
+//  |      ^^^^^^^^^^^^^ Note: Consider using a tuple here.
+// 3| }
+

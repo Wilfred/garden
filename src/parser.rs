@@ -1410,41 +1410,8 @@ fn parse_expression(
 
                 let rhs_expr = parse_expression(tokens, id_gen, diagnostics);
 
-                match rhs_expr.expr_ {
-                    Expression_::BinaryOperator(next_lhs, next_op, next_rhs) => {
-                        // Our recursive logic gives us right-associativity,
-                        // i.e. `x OP (y OP z)`, convert to `(x OP y) OP z`.
-
-                        let expr_pos = expr.position.clone();
-
-                        let new_inner = Expression::new(
-                            Position::merge(&expr_pos, &next_lhs.position),
-                            Expression_::BinaryOperator(
-                                Rc::new(expr),
-                                token_as_binary_op(&token).unwrap(),
-                                next_lhs,
-                            ),
-                            id_gen.next(),
-                        );
-
-                        expr = Expression::new(
-                            Position::merge(&expr_pos, &next_rhs.position),
-                            Expression_::BinaryOperator(Rc::new(new_inner), next_op, next_rhs),
-                            id_gen.next(),
-                        );
-                    }
-                    _ => {
-                        expr = Expression::new(
-                            Position::merge(&expr.position, &rhs_expr.position),
-                            Expression_::BinaryOperator(
-                                Rc::new(expr),
-                                token_as_binary_op(&token).unwrap(),
-                                Rc::new(rhs_expr),
-                            ),
-                            id_gen.next(),
-                        );
-                    }
-                }
+                let op = token_as_binary_op(&token).unwrap();
+                expr = prepend_binary_operand(expr, op, rhs_expr, id_gen);
             }
             _ => break,
         }
@@ -1455,6 +1422,27 @@ fn parse_expression(
     }
 
     expr
+}
+
+/// Build `lhs OP rhs`, where `rhs` was parsed recursively and is
+/// already left-associative. When `rhs` is itself a binary operator,
+/// `lhs` is attached to its leftmost operand, so `x OP (y OP z)`
+/// becomes `(x OP y) OP z` at every depth.
+fn prepend_binary_operand(
+    lhs: Expression,
+    op: BinaryOperatorSymbol,
+    rhs: Expression,
+    id_gen: &mut IdGenerator,
+) -> Expression {
+    let position = Position::merge(&lhs.position, &rhs.position);
+    let expr_ = match rhs.expr_ {
+        Expression_::BinaryOperator(rhs_lhs, rhs_op, rhs_rhs) => {
+            let new_lhs = prepend_binary_operand(lhs, op, (*rhs_lhs).clone(), id_gen);
+            Expression_::BinaryOperator(Rc::new(new_lhs), rhs_op, rhs_rhs)
+        }
+        _ => Expression_::BinaryOperator(Rc::new(lhs), op, Rc::new(rhs)),
+    };
+    Expression::new(position, expr_, id_gen.next())
 }
 
 /// Parse an expression up to (but excluding) trailing syntax.

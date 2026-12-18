@@ -1,0 +1,4 @@
+assert(True);
+
+// args: check --fix --stdout
+// expected stdout: assert(True)

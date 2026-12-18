@@ -367,7 +367,20 @@ pub(crate) fn lex_between<'a>(
             offset += variable_match.end();
         } else {
             let (line_number, column) = lp.from_offset(offset);
+            let position = Position {
+                start_offset: offset,
+                end_offset: offset + first_char.len_utf8(),
+                line_number: line_number.as_usize(),
+                end_line_number: line_number.as_usize(),
+                column,
+                end_column: column + first_char.len_utf8(),
+                path: Rc::clone(&vfs_path.path),
+                vfs_path: vfs_path.clone(),
+            };
+
             let mut message = vec![msgtext!("Unrecognized syntax "), msgcode!("{}", first_char)];
+            let mut fixes = vec![];
+
             if first_char == '!' {
                 message.extend([
                     msgtext!(". For logical negation, use "),
@@ -376,22 +389,19 @@ pub(crate) fn lex_between<'a>(
                 ]);
             } else if first_char == ';' {
                 message.push(msgtext!(". Remove the semicolon."));
+
+                fixes.push(crate::diagnostics::Autofix {
+                    description: "Remove this.".to_owned(),
+                    position: position.clone(),
+                    new_text: "".to_owned(),
+                })
             }
 
             errors.push(ParseError::Invalid {
-                position: Position {
-                    start_offset: offset,
-                    end_offset: offset + first_char.len_utf8(),
-                    line_number: line_number.as_usize(),
-                    end_line_number: line_number.as_usize(),
-                    column,
-                    end_column: column + first_char.len_utf8(),
-                    path: Rc::clone(&vfs_path.path),
-                    vfs_path: vfs_path.clone(),
-                },
+                position,
                 message: ErrorMessage(message),
                 notes: vec![],
-                fixes: vec![],
+                fixes,
             });
 
             offset += first_char.len_utf8();

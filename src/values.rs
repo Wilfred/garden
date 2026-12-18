@@ -571,7 +571,7 @@ impl Value {
                 // dtoa and zmij, but this is sufficient for
                 // roundtripping correctly.
                 let mut s = format!("{f}");
-                if !s.contains(".") {
+                if f.is_finite() && !s.contains(".") {
                     s.push_str(".0");
                 }
 

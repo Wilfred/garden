@@ -1025,6 +1025,16 @@ public method ceil(this: Float): Int {
   __BUILT_IN_IMPLEMENTATION
 }
 
+/// Return `True` if this floating point value is not-a-number.
+///
+/// ```
+/// NaN.is_nan() //-> True
+/// 1.5.is_nan() //-> False
+/// ```
+public method is_nan(this: Float): Bool {
+  __BUILT_IN_IMPLEMENTATION
+}
+
 /// Stop the program immediately, and report the error message given.
 ///
 /// ```garden nocheck

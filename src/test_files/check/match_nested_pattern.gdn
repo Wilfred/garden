@@ -9,6 +9,13 @@ match Ok(Some(1)) {
   Err(_) => 0
 }
 
+match Some(((1, 2), 3)) {
+  Some(((a, b), c)) => a + b + c
+  None => 0
+}
+
+let ((x, y), z) = ((1, 2), 3)
+
 // args: check
 // expected exit status: 1
 // expected stdout:
@@ -48,4 +55,23 @@ match Ok(Some(1)) {
 //   |           ^
 //  9|   Err(_) => 0
 // 10| }
-
+// 
+// Error: Nested destructuring is not supported.
+// 
+// --| src/test_files/check/match_nested_pattern.gdn:13:8
+// 12| match Some(((1, 2), 3)) {
+// 13|   Some(((a, b), c)) => a + b + c
+//   |        ^^^^^^^^^^^
+//   |         ^^^^^^ Note: Use a variable here, then destructure it with a separate `let`.
+// 14|   None => 0
+// 15| }
+// 
+// Error: Nested destructuring is not supported.
+// 
+// --| src/test_files/check/match_nested_pattern.gdn:17:5
+// 15| }
+// 16| 
+// 17| let ((x, y), z) = ((1, 2), 3)
+//   |     ^^^^^^^^^^^
+//   |      ^^^^^^ Note: Use a variable here, then destructure it with a separate `let`.
+// 18|

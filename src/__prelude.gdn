@@ -128,9 +128,15 @@ test ends_with {
 /// Replace all occurrences of `before` with `after` in this string.
 ///
 /// ```
-/// "abc xabc".replace("abc", "def") //-> "def xdef"
+/// "abc x abc".replace("abc", "def") //-> "def x def"
 /// ```
 public method replace(this: String, before: String, after: String): String {
+  if before == "" {
+    // The semantics of replacing an empty string are debatable, but
+    // not replacing anything seems the most coherent.
+    return this
+  }
+
   let parts: List<String> = []
 
   let s = this
@@ -154,6 +160,8 @@ public method replace(this: String, before: String, after: String): String {
 test string_replace {
   assert("ab".replace("cd", "x") == "ab")
   assert("abcd cd".replace("cd", "x") == "abx x")
+
+  assert("ab".replace("", "x") == "ab")
 }
 
 /// Split this string on the first occurrence of `needle`, and return

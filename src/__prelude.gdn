@@ -356,6 +356,9 @@ public method split(this: String, needle: String): List<String> {
   if this == "" {
     return []
   }
+  if needle == "" {
+    return [this]
+  }
 
   let s = this
 
@@ -383,6 +386,8 @@ test split {
   assert("a,b".split(",") == ["a", "b"])
   assert("a,,b".split(",") == ["a", "", "b"])
   assert("a,b,".split(",") == ["a", "b", ""])
+
+  assert("ab".split("") == ["ab"])
 }
 
 /// Return this string as a list of individual characters.

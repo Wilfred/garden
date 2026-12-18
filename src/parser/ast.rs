@@ -998,6 +998,7 @@ pub(crate) enum BuiltInMethodKind {
     DictSet,
     FloatCeil,
     FloatFloor,
+    FloatIsNan,
     IntAsFloat,
     ListAppend,
     ListContains,

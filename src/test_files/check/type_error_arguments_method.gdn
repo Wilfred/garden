@@ -13,9 +13,9 @@
 // 2|     let s = ""
 // 3|     s.substring("", "")
 // 4| }               ^^
-// ----| __prelude.gdn:1128:51
-// 1128| public method substring(this: String, from_index: Int, to_index: Int): String {
-// 1129|   __BUILT_IN_IMPLEMENTATION                       ^^^ Note: The parameter `from_index` is declared with type `Int` here.
+// ----| __prelude.gdn:1135:51
+// 1135| public method substring(this: String, from_index: Int, to_index: Int): String {
+// 1136|   __BUILT_IN_IMPLEMENTATION                       ^^^ Note: The parameter `from_index` is declared with type `Int` here.
 // 
 // Error: Expected an `Int` but got a `String`.
 // 
@@ -24,7 +24,7 @@
 // 2|     let s = ""
 // 3|     s.substring("", "")
 // 4| }                   ^^
-// ----| __prelude.gdn:1128:66
-// 1128| public method substring(this: String, from_index: Int, to_index: Int): String {
-// 1129|   __BUILT_IN_IMPLEMENTATION                                      ^^^ Note: The parameter `to_index` is declared with type `Int` here.
+// ----| __prelude.gdn:1135:66
+// 1135| public method substring(this: String, from_index: Int, to_index: Int): String {
+// 1136|   __BUILT_IN_IMPLEMENTATION                                      ^^^ Note: The parameter `to_index` is declared with type `Int` here.
 

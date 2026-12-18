@@ -5,11 +5,16 @@
   let big = "1e308".as_float().or_throw() *. 10.0
   dbg(big)
   dbg(big -. big)
+  dbg(NaN)
+  dbg(Inf)
 }
 
 // args: run
 // expected stderr:
 // [src/test_files/runtime/float_whole_number_repr.gdn:2:3] 1.0 //-> 1.0
 // [src/test_files/runtime/float_whole_number_repr.gdn:3:3] -1.010 //-> -1.01
-// [src/test_files/runtime/float_whole_number_repr.gdn:6:3] big //-> inf
+// [src/test_files/runtime/float_whole_number_repr.gdn:6:3] big //-> Inf
 // [src/test_files/runtime/float_whole_number_repr.gdn:7:3] big -. big //-> NaN
+// [src/test_files/runtime/float_whole_number_repr.gdn:8:3] NaN //-> NaN
+// [src/test_files/runtime/float_whole_number_repr.gdn:9:3] Inf //-> Inf
+

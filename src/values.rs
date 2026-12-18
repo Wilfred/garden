@@ -570,8 +570,12 @@ impl Value {
                 // There are faster libraries that do this, namely
                 // dtoa and zmij, but this is sufficient for
                 // roundtripping correctly.
+                if f.is_infinite() {
+                    return if f.is_sign_positive() { "Inf" } else { "-Inf" }.to_owned();
+                }
+
                 let mut s = format!("{f}");
-                if f.is_finite() && !s.contains(".") {
+                if !f.is_nan() && !s.contains(".") {
                     s.push_str(".0");
                 }
 

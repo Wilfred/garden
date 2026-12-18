@@ -823,6 +823,20 @@ fn parse_simple_expression(
             return parse_assert(tokens, id_gen, diagnostics);
         }
 
+        if token.text == "NaN" || token.text == "Inf" {
+            tokens.pop();
+            let f = if token.text == "NaN" {
+                f64::NAN
+            } else {
+                f64::INFINITY
+            };
+            return Expression::new(
+                token.position,
+                Expression_::FloatLiteral(f.into()),
+                id_gen.next(),
+            );
+        }
+
         if SYMBOL_RE.is_match(token.text) {
             if let Some((prev_token, token)) = tokens.peek_two() {
                 // Require struct literals to have the opening brace
@@ -2920,6 +2934,7 @@ fn parse_function_(
 pub(crate) const KEYWORDS: &[&str] = &[
     "let", "fun", "enum", "struct", "import", "if", "else", "while", "return", "test", "match",
     "break", "continue", "for", "in", "assert", "as", "method", "public", "shared", "try", "catch",
+    "NaN", "Inf",
 ];
 
 pub(crate) fn placeholder_symbol(position: Position, id_gen: &mut IdGenerator) -> Symbol {

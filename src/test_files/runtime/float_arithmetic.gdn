@@ -7,6 +7,7 @@
   dbg(1.5 <=. 1.5)
   dbg(0.25 >. 1.5)
   dbg(1.5 >=. 1.5)
+  dbg(2.0.sqrt())
 }
 
 // args: run
@@ -19,3 +20,4 @@
 // [src/test_files/runtime/float_arithmetic.gdn:7:3] 1.5 <=. 1.5 //-> True
 // [src/test_files/runtime/float_arithmetic.gdn:8:3] 0.25 >. 1.5 //-> False
 // [src/test_files/runtime/float_arithmetic.gdn:9:3] 1.5 >=. 1.5 //-> True
+// [src/test_files/runtime/float_arithmetic.gdn:10:3] 2.0.sqrt() //-> 1.4142135623730951

@@ -992,6 +992,13 @@ public method as_float(this: Int): Float {
 /// ```
 /// 0.1 +. 0.2 == 0.3 //-> False
 /// ```
+///
+/// The keywords `NaN` and `Inf` evaluate to not-a-number and positive
+/// infinity respectively.
+///
+/// ```
+/// Inf //-> Inf
+/// ```
 struct Float {
   __BUILT_IN_IMPLEMENTATION: NoValue,
 }

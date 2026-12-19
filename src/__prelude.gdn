@@ -1018,6 +1018,17 @@ public method ceil(this: Float): Int {
   __BUILT_IN_IMPLEMENTATION
 }
 
+/// The square root of this floating point value. The square root of
+/// a negative number is NaN.
+///
+/// ```
+/// 9.0.sqrt() //-> 3.0
+/// 2.0.sqrt() //-> 1.4142135623730951
+/// ```
+public method sqrt(this: Float): Float {
+  __BUILT_IN_IMPLEMENTATION
+}
+
 /// Raise this floating point value to the power `exponent`.
 ///
 /// ```

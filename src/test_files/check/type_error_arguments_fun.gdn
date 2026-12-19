@@ -11,7 +11,7 @@
 // 1| {
 // 2|     print(123)
 // 3| }         ^^^
-// ----| __prelude.gdn:1046:21
-// 1046| public fun print(_: String): Unit {
+// ----| __prelude.gdn:1056:21
+// 1056| public fun print(_: String): Unit {
 //     |                     ^^^^^^ Note: The parameter `_` is declared with type `String` here.
 

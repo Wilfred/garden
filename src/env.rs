@@ -532,6 +532,7 @@ fn fresh_prelude(env: &mut Env, prelude_vfs_path: &VfsPathBuf) -> Rc<RefCell<Nam
             vec![
                 ("ceil", BuiltInMethodKind::FloatCeil),
                 ("floor", BuiltInMethodKind::FloatFloor),
+                ("pow", BuiltInMethodKind::FloatPow),
                 ("sqrt", BuiltInMethodKind::FloatSqrt),
             ],
         ),

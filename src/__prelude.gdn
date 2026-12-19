@@ -1029,6 +1029,16 @@ public method sqrt(this: Float): Float {
   __BUILT_IN_IMPLEMENTATION
 }
 
+/// Raise this floating point value to the power `exponent`.
+///
+/// ```
+/// 2.0.pow(10.0) //-> 1024.0
+/// 4.0.pow(0.5) //-> 2.0
+/// ```
+public method pow(this: Float, exponent: Float): Float {
+  __BUILT_IN_IMPLEMENTATION
+}
+
 /// Stop the program immediately, and report the error message given.
 ///
 /// ```garden nocheck

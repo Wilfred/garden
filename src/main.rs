@@ -759,6 +759,7 @@ fn reftest_eval_up_to(
     let items = parse_toplevel_items_or_die(&vfs_path, src, &mut vfs, &mut id_gen);
 
     let mut env = Env::new(id_gen, vfs);
+    env.eval_up_to_offset = Some(offset);
 
     // Set the toplevel stack frame as also in the file namespace.
     let ns = env.get_or_create_namespace(path);

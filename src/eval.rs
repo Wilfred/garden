@@ -1112,7 +1112,7 @@ pub(crate) fn eval_up_to(
     };
 
     // TODO: this evaluates to the innermost enclosing expr. For
-    // destructuring tuple, we want to return the tuple element and
+    // destructuring tuples, we want to return the tuple element and
     // position.
 
     let mut res: Result<_, EvalError> = match &item {

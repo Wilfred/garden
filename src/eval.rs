@@ -4847,7 +4847,7 @@ fn eval_call(
             //
             // The only exception is self-recursive functions, where the
             // arguments at function entry are generally the most interesting.
-            if !is_self_call && env.eval_up_to_offset.is_some() {
+            if !is_self_call && env.eval_up_to_active {
                 env.prev_call_args.insert(
                     (name_sym.name.clone(), name_sym.position.path.to_path_buf()),
                     arg_values.to_vec(),

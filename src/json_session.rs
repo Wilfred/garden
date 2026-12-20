@@ -225,6 +225,7 @@ fn eval_worker(receiver: Receiver<String>, session: Session) {
     let id_gen = IdGenerator::default();
     let vfs = Vfs::default();
     let mut env = Env::new(id_gen, vfs);
+    env.eval_up_to_active = true;
 
     while let Ok(input) = receiver.recv() {
         handle_request_in_worker(&input, &mut env, &mut session);

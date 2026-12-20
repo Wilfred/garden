@@ -128,6 +128,9 @@ pub(crate) struct Env {
     ///
     /// Used for 'evaluate up to cursor'.
     pub(crate) eval_up_to_expr_id: Option<SyntaxId>,
+    /// The offset of the expression that we're stopping evaluation
+    /// at, if using eval_up_to.
+    pub(crate) eval_up_to_offset: Option<usize>,
 
     /// Refuse to run code might modify the system, such as filesystem
     /// access or shell commands. This should allow us to run
@@ -203,6 +206,7 @@ impl Env {
             stack_limit: None,
             enforce_sandbox: false,
             eval_up_to_expr_id: None,
+            eval_up_to_offset: None,
             id_gen,
             vfs,
             initial_state: None,

@@ -4842,9 +4842,11 @@ fn eval_call(
             let enclosing_name = EnclosingSymbol::Fun(name_sym.as_ref().clone());
             let is_self_call = enclosing_name == stack_frame.enclosing_name;
 
-            // Always update prev_call_args, unless we're in a
-            // self-recursive call, as the initial arguments are
-            // generally more interesting.
+            // For eval_up_to we're generally interested in the most recent
+            // arguments, they tend to be the most relevant to the user.
+            //
+            // The only exception is self-recursive functions, where the
+            // arguments at function entry are generally the most interesting.
             if !is_self_call {
                 env.prev_call_args.insert(
                     (name_sym.name.clone(), name_sym.position.path.to_path_buf()),

@@ -127,7 +127,7 @@ pub(crate) struct Env {
     /// it.
     ///
     /// Used for 'evaluate up to cursor'.
-    pub(crate) stop_at_expr_id: Option<SyntaxId>,
+    pub(crate) eval_up_to_expr_id: Option<SyntaxId>,
 
     /// Refuse to run code might modify the system, such as filesystem
     /// access or shell commands. This should allow us to run
@@ -202,7 +202,7 @@ impl Env {
             tick_limit: None,
             stack_limit: None,
             enforce_sandbox: false,
-            stop_at_expr_id: None,
+            eval_up_to_expr_id: None,
             id_gen,
             vfs,
             initial_state: None,

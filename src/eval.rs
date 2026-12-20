@@ -1132,9 +1132,9 @@ pub(crate) fn eval_up_to(
                 }
             };
 
-            env.stop_at_expr_id = Some(expr_id);
+            env.eval_up_to_expr_id = Some(expr_id);
             let res = eval_toplevel_call(&name_sym.name, &args, env, session, vfs_path);
-            env.stop_at_expr_id = None;
+            env.eval_up_to_expr_id = None;
 
             res.map(|v| (v, position))
         }
@@ -1153,7 +1153,7 @@ pub(crate) fn eval_up_to(
                 return Err(EvalUpToErr::NoValueAvailable);
             };
 
-            env.stop_at_expr_id = Some(expr_id);
+            env.eval_up_to_expr_id = Some(expr_id);
             let res = eval_toplevel_method_call(
                 prev_recv,
                 &method_info.name_sym.name,
@@ -1162,16 +1162,16 @@ pub(crate) fn eval_up_to(
                 session,
                 vfs_path,
             );
-            env.stop_at_expr_id = None;
+            env.eval_up_to_expr_id = None;
 
             res.map(|v| (v, position))
         }
         ToplevelItem::Test(test) => {
-            env.stop_at_expr_id = Some(expr_id);
+            env.eval_up_to_expr_id = Some(expr_id);
 
             push_test_stackframe(test, env);
             let res = eval(env, session);
-            env.stop_at_expr_id = None;
+            env.eval_up_to_expr_id = None;
 
             res.map(|v| (v, position))
         }
@@ -1180,10 +1180,10 @@ pub(crate) fn eval_up_to(
             return Err(EvalUpToErr::NoExpressionFound);
         }
         ToplevelItem::Expr(_) | ToplevelItem::Block(_) => {
-            env.stop_at_expr_id = Some(expr_id);
+            env.eval_up_to_expr_id = Some(expr_id);
 
             let res = eval_toplevel_items(vfs_path, std::slice::from_ref(item), env, session);
-            env.stop_at_expr_id = None;
+            env.eval_up_to_expr_id = None;
 
             match res {
                 Ok(mut eval_summary) => {
@@ -7584,7 +7584,8 @@ pub(crate) fn eval(env: &mut Env, session: &Session) -> Result<Value, EvalError>
             // we were requested to stop at, return that value
             // immediately.
             //
-            if env.stop_at_expr_id.is_some() && env.stop_at_expr_id.as_ref() == Some(&outer_expr.id)
+            if env.eval_up_to_expr_id.is_some()
+                && env.eval_up_to_expr_id.as_ref() == Some(&outer_expr.id)
             {
                 if expr_state.done_subexpressions() {
                     let v = if let Some(value) = env.current_frame().evalled_values.last().cloned()
@@ -7646,7 +7647,7 @@ pub(crate) fn eval(env: &mut Env, session: &Session) -> Result<Value, EvalError>
             // requested to stop at this call expression and return
             // that result.
             if env.current_frame().caller_expr_id.is_some()
-                && env.stop_at_expr_id == env.current_frame().caller_expr_id
+                && env.eval_up_to_expr_id == env.current_frame().caller_expr_id
             {
                 env.stack.0.pop();
                 return Ok(return_value);
@@ -8271,11 +8272,11 @@ pub(crate) fn eval_toplevel_exprs_then_stop(
         return Ok(None);
     };
 
-    let old_stop_at_expr_id = env.stop_at_expr_id;
-    env.stop_at_expr_id = Some(last_expr.id);
+    let old_stop_at_expr_id = env.eval_up_to_expr_id;
+    env.eval_up_to_expr_id = Some(last_expr.id);
 
     let eval_result = eval_toplevel_exprs(&exprs, env, session);
-    env.stop_at_expr_id = old_stop_at_expr_id;
+    env.eval_up_to_expr_id = old_stop_at_expr_id;
 
     let mut values = eval_result?;
     Ok(values.pop())

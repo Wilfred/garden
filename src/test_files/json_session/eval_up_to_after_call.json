@@ -1,0 +1,50 @@
+{"method": "load", "input": "fun double(x: Int): Int {\n  x * 2\n}\n", "path": "/f.gdn", "offset": 0, "end_offset": 36}
+{"method": "run", "input": "double(21)"}
+{"method": "eval_up_to", "path": "/f.gdn", "src": "fun double(x: Int): Int {\n  x * 2\n}\n", "offset": 28}
+
+// args: reftest-json-session
+// expected stdout:
+// {
+//   "kind": {
+//     "evaluate": {
+//       "warnings": [],
+//       "value": {
+//         "Ok": "Loaded double into /f.gdn."
+//       },
+//       "stack_frame_name": "f.gdn"
+//     }
+//   },
+//   "position": null
+// }
+// {
+//   "kind": {
+//     "evaluate": {
+//       "warnings": [],
+//       "value": {
+//         "Ok": "42"
+//       },
+//       "stack_frame_name": "f.gdn"
+//     }
+//   },
+//   "position": null
+// }
+// {
+//   "kind": {
+//     "evaluate": {
+//       "warnings": [],
+//       "value": {
+//         "Ok": "21"
+//       },
+//       "stack_frame_name": "f.gdn"
+//     }
+//   },
+//   "position": {
+//     "start_offset": 28,
+//     "end_offset": 29,
+//     "line_number": 1,
+//     "end_line_number": 1,
+//     "column": 2,
+//     "end_column": 3,
+//     "path": "/f.gdn"
+//   }
+// }

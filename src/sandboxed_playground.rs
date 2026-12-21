@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use crate::env::Env;
 use crate::eval::{
-    eval_toplevel_items, EvalError, ExceptionInfo, Session, StdoutJsonFormat, StdoutStderrMode,
+    eval_toplevel_exprs_and_tests, EvalError, ExceptionInfo, Session, StdoutJsonFormat, StdoutStderrMode,
 };
 use crate::garden_type::Type;
 use crate::parser::ast::IdGenerator;
@@ -67,7 +67,7 @@ pub(crate) fn run_sandboxed_playground(
         pretty_print_json: false,
     };
 
-    let responses = match eval_toplevel_items(&vfs_path, &items, &mut env, &session) {
+    let responses = match eval_toplevel_exprs_and_tests(&vfs_path, &items, &mut env, &session) {
         Ok(summary) => {
             let mut items = vec![];
             if !summary.tests.is_empty() {

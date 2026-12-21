@@ -799,7 +799,7 @@ fn describe_read_error(path: &Path, e: &std::io::Error) -> ErrorMessage {
 
 /// Evaluate all toplevel items: definitions, then tests, then
 /// expressions.
-pub(crate) fn eval_toplevel_items(
+pub(crate) fn eval_toplevel_exprs_and_tests(
     vfs_path: &VfsPathBuf,
     items: &[ToplevelItem],
     env: &mut Env,
@@ -1182,7 +1182,7 @@ pub(crate) fn eval_up_to(
         ToplevelItem::Expr(_) | ToplevelItem::Block(_) => {
             env.eval_up_to_expr_id = Some(expr_id);
 
-            let res = eval_toplevel_items(vfs_path, std::slice::from_ref(item), env, session);
+            let res = eval_toplevel_exprs_and_tests(vfs_path, std::slice::from_ref(item), env, session);
             env.eval_up_to_expr_id = None;
 
             match res {
@@ -8923,7 +8923,7 @@ mod tests {
 
         let (defs, errors) = super::parse_toplevel_items(&vfs_path, src, &mut env.id_gen);
         assert!(errors.is_empty());
-        let eval_result = eval_toplevel_items(&vfs_path, &defs, &mut env, &session);
+        let eval_result = eval_toplevel_exprs_and_tests(&vfs_path, &defs, &mut env, &session);
         assert!(eval_result.is_ok());
     }
 }

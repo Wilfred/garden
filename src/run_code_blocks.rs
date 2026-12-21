@@ -10,7 +10,7 @@ use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag, TagEnd};
 
 use crate::diagnostics::{format_diagnostic, format_exception_with_stack, Diagnostic};
 use crate::env::Env;
-use crate::eval::{eval_toplevel_items, load_toplevel_items, EvalError, Session, StdoutStderrMode};
+use crate::eval::{eval_toplevel_exprs_and_tests, load_toplevel_items, EvalError, Session, StdoutStderrMode};
 use crate::parser::ast::{IdGenerator, ToplevelItem};
 use crate::parser::position::Position;
 use crate::parser::vfs::{to_abs_path, to_project_relative, Vfs};
@@ -258,7 +258,7 @@ fn eval_code_block(
     print_diagnostics(project_root, &block_env.vfs, &load_diagnostics);
 
     // Evaluate definitions within the block.
-    match eval_toplevel_items(&md_vfs_path, &defs, &mut block_env, &session) {
+    match eval_toplevel_exprs_and_tests(&md_vfs_path, &defs, &mut block_env, &session) {
         Ok(_) => {}
         Err(EvalError::Exception(exception_info)) => {
             let error_msg = format_exception_with_stack(
@@ -282,7 +282,7 @@ fn eval_code_block(
         let expected_comment = extract_arrow_comment(markdown_src, expr.0.position.end_offset);
 
         // Evaluate this single expression
-        match eval_toplevel_items(
+        match eval_toplevel_exprs_and_tests(
             &src_vfs_path,
             &[ToplevelItem::Expr(expr.clone())],
             &mut block_env,

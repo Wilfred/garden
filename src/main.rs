@@ -98,7 +98,7 @@ use test_runner::{run_sandboxed_tests_in_file, run_tests_in_files};
 use crate::diagnostics::{format_diagnostic, format_exception_with_stack, Severity};
 use crate::env::Env;
 use crate::eval::{
-    eval_toplevel_items, load_toplevel_items, EvalError, ExceptionInfo, Session, StdoutJsonFormat,
+    eval_toplevel_exprs_and_tests, load_toplevel_items, EvalError, ExceptionInfo, Session, StdoutJsonFormat,
 };
 use crate::parser::ast::{IdGenerator, ToplevelItem};
 use crate::parser::diagnostics::ErrorMessage;
@@ -774,7 +774,7 @@ fn reftest_eval_up_to(
         pretty_print_json: true,
     };
 
-    if let Err(e) = eval_toplevel_items(&vfs_path, &items, &mut env, &session) {
+    if let Err(e) = eval_toplevel_exprs_and_tests(&vfs_path, &items, &mut env, &session) {
         match e {
             EvalError::Interrupted => eprintln!("Interrupted."),
             EvalError::Exception(ExceptionInfo {
@@ -969,7 +969,7 @@ fn run_file(
         pretty_print_json: false,
     };
 
-    let res = eval_toplevel_items(&vfs_path, &items, &mut env, &session);
+    let res = eval_toplevel_exprs_and_tests(&vfs_path, &items, &mut env, &session);
     match &res {
         Ok(_) => {}
         Err(EvalError::Exception(ExceptionInfo { position, message })) => {

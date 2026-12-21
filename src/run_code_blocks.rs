@@ -257,25 +257,7 @@ fn eval_code_block(
     let (load_diagnostics, _) = load_toplevel_items(&items, &mut block_env, Rc::clone(&ns));
     print_diagnostics(project_root, &block_env.vfs, &load_diagnostics);
 
-    // Evaluate definitions within the block.
-    match eval_toplevel_exprs_and_tests(&md_vfs_path, &defs, &mut block_env, &session) {
-        Ok(_) => {}
-        Err(EvalError::Exception(exception_info)) => {
-            let error_msg = format_exception_with_stack(
-                &exception_info.message,
-                &exception_info.position,
-                &file_env.stack.0,
-                &file_env.vfs,
-                &file_env.project_root,
-            );
-            return Err(error_msg);
-        }
-        Err(e) => {
-            return Err(format!("Evaluation error: {:?}", e));
-        }
-    }
-
-    // Now evaluate each expression individually so we can get its value
+    // Evaluate each expression individually so we can get its value.
     let mut results = vec![];
     for expr in exprs {
         // Check for //-> comment

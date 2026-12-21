@@ -24,7 +24,7 @@ Since we're allowing arbitrary code, the user might write something
 more problematic (accidentally or otherwise). The sandbox ensures we
 can run this safely.
 
-```
+```garden nocheck
 while True {}
 ```
 

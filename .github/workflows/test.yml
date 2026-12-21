@@ -172,6 +172,20 @@ jobs:
           done
           exit $status
 
+  run_code_blocks:
+    name: Check code examples
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.95.0
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build Garden
+        run: cargo build --release
+
+      - name: Run code blocks in docs and website
+        run: ./target/release/garden run-code-blocks src/__*.gdn website/*.md website/blog/*.md
+
   # dry_run_publish:
   #   runs-on: ubuntu-24.04
   #   steps:

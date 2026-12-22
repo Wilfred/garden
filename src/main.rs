@@ -1,8 +1,5 @@
 //! Main entry point for the Garden binary.
 
-// This tends to trigger on larger tuples of simple types, and naming
-// them would probably be worse for readability.
-#![allow(clippy::type_complexity)]
 // Catch unfinished code.
 #![warn(clippy::todo)]
 // Catch unfinished code.
@@ -11,26 +8,16 @@
 #![warn(clippy::str_to_string)]
 // Garden is too much of a prototype for this to be an issue.
 #![allow(clippy::too_many_arguments)]
-// Occurs in WIP code, and it's too obvious to be worth linting
-// against.
-#![allow(clippy::needless_ifs)]
 // Occurs in WIP code when you plan to match on more cases later on.
 #![allow(clippy::single_match)]
-// Sometimes explicit if statements are clearer.
-#![allow(clippy::collapsible_else_if)]
 // I'm not convinced it's always clearer to use match with cmp.
 #![allow(clippy::comparison_chain)]
 // Garden has much bigger perf issues, let's not worry about this.
 #![allow(clippy::expect_fun_call)]
-// Distracting when refactoring multithreaded code, and ultimately
-// harmless.
-#![allow(clippy::arc_with_non_send_sync)]
 // TODO: fix this.
 #![allow(clippy::result_large_err)]
 // TODO: fix this.
 #![allow(clippy::large_enum_variant)]
-// TODO: fix this.
-#![allow(clippy::map_entry)]
 // PLs are complicated, it can be helpful to have docs.
 #![warn(missing_docs)]
 // This seems to give false positives and suggest changes that don't

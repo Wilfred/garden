@@ -20,7 +20,7 @@ fn main() {
         .arg("log")
         .arg("-1")
         .arg("--date=short")
-        .arg("--format=%H %h %cd")
+        .arg("--format=%h %cd")
         .output()
     {
         Ok(output) if output.status.success() => output,
@@ -29,7 +29,6 @@ fn main() {
     let stdout = String::from_utf8(output.stdout).unwrap();
     let mut parts = stdout.split_whitespace();
     let mut next = || parts.next().unwrap();
-    println!("cargo:rustc-env=GDN_COMMIT_HASH={}", next());
     println!("cargo:rustc-env=GDN_COMMIT_SHORT_HASH={}", next());
     println!("cargo:rustc-env=GDN_COMMIT_DATE={}", next())
 }

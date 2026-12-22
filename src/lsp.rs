@@ -50,9 +50,6 @@ struct Message {
     #[serde(default)]
     id: Option<serde_json::Value>,
     method: Option<String>,
-    #[allow(dead_code)]
-    #[serde(default)]
-    params: Option<serde_json::Value>,
 }
 
 /// JSON-RPC 2.0 response structure.

@@ -304,7 +304,7 @@ fn parse_tuple_literal_or_parentheses(
                 tokens.pop();
             } else if !peeked_symbol_is(tokens, ")") {
                 let position = if let Some(token) = tokens.peek() {
-                    token.position.clone()
+                    token.position
                 } else {
                     expr_pos
                 };
@@ -358,9 +358,9 @@ fn parse_tuple_literal_or_parentheses(
     Expression::new(
         position,
         Expression_::Parentheses(ParenthesizedExpression {
-            open_paren: open_paren.position.clone(),
+            open_paren: open_paren.position,
             expr: Rc::new(expr),
-            close_paren: close_paren.position.clone(),
+            close_paren: close_paren.position,
         }),
         id_gen.next(),
     )
@@ -438,7 +438,7 @@ fn parse_dict_literal_items(
             }
         } else {
             diagnostics.push(ParseError::Incomplete {
-                position: value_expr_pos.clone(),
+                position: value_expr_pos,
                 message: ErrorMessage(vec![
                     msgtext!("Expected "),
                     msgcode!(","),
@@ -861,7 +861,7 @@ fn parse_simple_expression(
         }
 
         let error_position = match prev_token {
-            Some(prev_token) => prev_token.position.clone(),
+            Some(prev_token) => prev_token.position,
             None => token.position.clone(),
         };
 
@@ -876,7 +876,7 @@ fn parse_simple_expression(
     }
 
     let error_position = match prev_token {
-        Some(prev_token) => prev_token.position.clone(),
+        Some(prev_token) => prev_token.position,
         None => Position::todo(&tokens.vfs_path),
     };
 
@@ -996,7 +996,7 @@ fn parse_match(
     loop {
         let Some(token) = tokens.peek() else {
             let position = match tokens.prev() {
-                Some(prev_token) => prev_token.position.clone(),
+                Some(prev_token) => prev_token.position,
                 None => Position::todo(&tokens.vfs_path),
             };
 
@@ -1601,7 +1601,7 @@ fn parse_definition(
     }
 
     let position = match tokens.prev() {
-        Some(prev_token) => prev_token.position.clone(),
+        Some(prev_token) => prev_token.position,
         None => Position::todo(&tokens.vfs_path),
     };
 
@@ -1656,7 +1656,7 @@ fn parse_enum_body(
             variants.push(variant);
 
             let position = match tokens.prev() {
-                Some(prev_token) => prev_token.position.clone(),
+                Some(prev_token) => prev_token.position,
                 None => Position::todo(&tokens.vfs_path),
             };
 
@@ -1895,7 +1895,7 @@ fn parse_import(
 
     let Some(path_token) = tokens.pop() else {
         diagnostics.push(ParseError::Incomplete {
-            position: import_token.position.clone(),
+            position: import_token.position,
             message: ErrorMessage(vec![
                 msgtext!("Unfinished"),
                 msgcode!("import"),
@@ -1954,9 +1954,9 @@ fn parse_import(
     };
 
     let import_info = ImportInfo {
-        pos: position.clone(),
+        pos: position,
         path: path_s.into(),
-        path_pos: path_token.position.clone(),
+        path_pos: path_token.position,
         id: id_gen.next(),
         namespace_sym,
     };
@@ -2252,7 +2252,7 @@ fn parse_colon_and_hint_opt(
 
     if SYMBOL_RE.is_match(token.text) && !KEYWORDS.contains(&token.text) {
         diagnostics.push(ParseError::Invalid {
-            position: token.position.clone(),
+            position: token.position,
             message: ErrorMessage(vec![
                 msgtext!("Expected a "),
                 msgcode!(":"),
@@ -2300,7 +2300,7 @@ fn parse_parameters(
         return ParenthesizedParameters {
             open_paren: open_paren.position.clone(),
             params: vec![],
-            close_paren: open_paren.position.clone(),
+            close_paren: open_paren.position,
         };
     }
 
@@ -2388,9 +2388,9 @@ fn parse_parameters(
     }
 
     ParenthesizedParameters {
-        open_paren: open_paren.position.clone(),
+        open_paren: open_paren.position,
         params,
-        close_paren: close_paren.position.clone(),
+        close_paren: close_paren.position,
     }
 }
 
@@ -2816,7 +2816,7 @@ fn parse_method(
         let receiver_type_hint = TypeHint {
             sym: receiver_type_sym,
             args: vec![],
-            position: position.clone(),
+            position,
         };
         (receiver_sym, receiver_type_hint)
     } else {
@@ -2841,11 +2841,11 @@ fn parse_method(
                 TypeHint {
                     sym: receiver_type_sym,
                     args: vec![],
-                    position: position.clone(),
+                    position,
                 }
             }
         };
-        (sym_with_hint.symbol.clone(), hint)
+        (sym_with_hint.symbol, hint)
     };
 
     let return_hint = parse_colon_and_hint_opt(tokens, id_gen, diagnostics);
@@ -2866,7 +2866,7 @@ fn parse_method(
         return_hint,
     };
     let meth_info = MethodInfo {
-        pos: position.clone(),
+        pos: position,
         receiver_hint,
         receiver_sym,
         name_sym,
@@ -2904,7 +2904,7 @@ fn parse_function_(
     Some(ToplevelItem::Fun(
         name_sym.clone(),
         FunInfo {
-            pos: position.clone(),
+            pos: position,
             doc_comment,
             name_sym: Some(name_sym),
             item_id: Some(ToplevelItemId(id_gen.next().0)),

@@ -1777,7 +1777,7 @@ mod tests {
         let int_req: HashMap<Vec<u8>, Value> = HashMap::from([
             (b"op".to_vec(), bstr("interrupt")),
             (b"id".to_vec(), bstr("i1")),
-            (b"session".to_vec(), bstr(new_session.clone())),
+            (b"session".to_vec(), bstr(new_session)),
         ]);
         handle_message(&mut conn, &int_req);
 

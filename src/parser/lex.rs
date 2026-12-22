@@ -410,7 +410,7 @@ pub(crate) fn lex_between<'a>(
 
     (
         TokenStream {
-            vfs_path: vfs_path.clone(),
+            vfs_path,
             tokens,
             idx: 0,
             trailing_comments: preceding_comments,

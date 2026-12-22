@@ -234,7 +234,7 @@ fn most_similar_var(name: &SymbolName, env: &Env) -> Option<SymbolName> {
 
 fn get_var(sym: &Symbol, env: &Env) -> Option<Value> {
     if let Some(value) = env.current_frame().bindings.get(sym.interned_id) {
-        return Some(value.clone());
+        return Some(value);
     }
 
     let ns = env.current_namespace();
@@ -1031,10 +1031,7 @@ pub(crate) fn eval_up_to_param(
                 };
 
                 if meth_info.receiver_sym.id == id {
-                    return Some((
-                        prev_receiver.clone(),
-                        meth_info.receiver_sym.position.clone(),
-                    ));
+                    return Some((prev_receiver, meth_info.receiver_sym.position.clone()));
                 }
 
                 for (i, param) in fun_info.params.params.iter().enumerate() {
@@ -1078,7 +1075,7 @@ pub(crate) fn eval_up_to(
         // TODO: this is iterating items twice, which will be slower.
         if let Some(expr) = find_expr_of_id(items, syn_id.id()) {
             expr_id = Some(expr.id);
-            position = Some(expr.position.clone());
+            position = Some(expr.position);
             break;
         }
     }
@@ -2472,7 +2469,7 @@ fn eval_float_binop(
             );
 
             return Err((
-                RestoreValues(vec![lhs_value.clone(), rhs_value]),
+                RestoreValues(vec![lhs_value, rhs_value]),
                 EvalError::Exception(ExceptionInfo {
                     position: lhs_position.clone(),
                     message,
@@ -2503,7 +2500,7 @@ fn eval_float_binop(
         BinaryOperatorKind::DivideFloat => {
             if rhs_float == 0.0 {
                 return Err((
-                    RestoreValues(vec![lhs_value.clone(), rhs_value.clone()]),
+                    RestoreValues(vec![lhs_value.clone(), rhs_value]),
                     EvalError::Exception(ExceptionInfo {
                         position: position.clone(),
                         message: ErrorMessage(vec![Text(format!(
@@ -3142,14 +3139,14 @@ fn eval_built_in_call(
                 }
                 StdoutStderrMode::WriteJson(StdoutJsonFormat::ReplSession) => {
                     let response = Response {
-                        kind: ResponseKind::PrintedStderr { s: line.clone() },
+                        kind: ResponseKind::PrintedStderr { s: line },
                         position: None,
                         id: None,
                     };
                     print_as_json(&response, session.pretty_print_json);
                 }
                 StdoutStderrMode::WriteJson(StdoutJsonFormat::Playground) => {
-                    let response = ResponseKind::PrintedStderr { s: line.clone() };
+                    let response = ResponseKind::PrintedStderr { s: line };
                     print_as_json(&response, session.pretty_print_json);
                 }
                 StdoutStderrMode::WriteToNReplBuffers { stderr_buf, .. } => {
@@ -4692,7 +4689,7 @@ fn check_snippet(src: &str, path: PathBuf, env: &Env) -> Value {
         .map(|e| e.as_ref().clone())
         .unwrap_or_else(|| Env::new(IdGenerator::default(), Vfs::default()));
 
-    let vfs_path = check_env.vfs.insert(Rc::new(path.clone()), src.to_owned());
+    let vfs_path = check_env.vfs.insert(Rc::new(path), src.to_owned());
     let (items, syntax_errors) = parse_toplevel_items(&vfs_path, src, &mut check_env.id_gen);
 
     let mut error_messages = rpds::Vector::new();

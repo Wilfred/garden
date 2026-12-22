@@ -292,7 +292,7 @@ fn handle_eval_up_to_request(
         }
     };
 
-    let vfs_path = env.vfs.insert(Rc::new(path.clone()), src.to_owned());
+    let vfs_path = env.vfs.insert(Rc::new(path), src.to_owned());
     let (items, mut errors) = parse_toplevel_items(&vfs_path, src, &mut env.id_gen);
 
     if let Some(e) = errors.pop() {

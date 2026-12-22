@@ -434,7 +434,7 @@ pub(crate) fn run_command<T: Write>(
 ) -> Result<(), CommandError> {
     match cmd {
         Command::Help(text) => {
-            let text = text.clone().unwrap_or_default();
+            let text = text.unwrap_or_default();
 
             match Command::from_string(&text) {
                 Ok(command) => {
@@ -454,7 +454,7 @@ pub(crate) fn run_command<T: Write>(
             }
         }
         Command::Methods(text) => {
-            let text = text.clone().unwrap_or_default();
+            let text = text.unwrap_or_default();
 
             let mut type_names: Vec<_> = env.types.keys().collect();
             type_names.sort_by_key(|typename| format!("{typename}"));
@@ -568,7 +568,7 @@ pub(crate) fn run_command<T: Write>(
             return Err(CommandError::Action(EvalAction::Skip));
         }
         Command::Search(text) => {
-            let text = text.clone().unwrap_or_default();
+            let text = text.unwrap_or_default();
 
             let ns = env.current_namespace();
             let ns = ns.borrow();

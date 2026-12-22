@@ -9,7 +9,8 @@ use serde::Serialize;
 
 use crate::env::Env;
 use crate::eval::{
-    eval_toplevel_exprs_and_tests, EvalError, ExceptionInfo, Session, StdoutJsonFormat, StdoutStderrMode,
+    eval_toplevel_exprs_and_tests, EvalError, ExceptionInfo, Session, StdoutJsonFormat,
+    StdoutStderrMode,
 };
 use crate::garden_type::Type;
 use crate::parser::ast::IdGenerator;

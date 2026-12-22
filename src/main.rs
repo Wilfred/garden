@@ -98,7 +98,8 @@ use test_runner::{run_sandboxed_tests_in_file, run_tests_in_files};
 use crate::diagnostics::{format_diagnostic, format_exception_with_stack, Severity};
 use crate::env::Env;
 use crate::eval::{
-    eval_toplevel_exprs_and_tests, load_toplevel_items, EvalError, ExceptionInfo, Session, StdoutJsonFormat,
+    eval_toplevel_exprs_and_tests, load_toplevel_items, EvalError, ExceptionInfo, Session,
+    StdoutJsonFormat,
 };
 use crate::parser::ast::{IdGenerator, ToplevelItem};
 use crate::parser::diagnostics::ErrorMessage;

@@ -1182,7 +1182,8 @@ pub(crate) fn eval_up_to(
         ToplevelItem::Expr(_) | ToplevelItem::Block(_) => {
             env.eval_up_to_expr_id = Some(expr_id);
 
-            let res = eval_toplevel_exprs_and_tests(vfs_path, std::slice::from_ref(item), env, session);
+            let res =
+                eval_toplevel_exprs_and_tests(vfs_path, std::slice::from_ref(item), env, session);
             env.eval_up_to_expr_id = None;
 
             match res {

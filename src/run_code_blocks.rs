@@ -10,7 +10,9 @@ use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag, TagEnd};
 
 use crate::diagnostics::{format_diagnostic, format_exception_with_stack, Diagnostic};
 use crate::env::Env;
-use crate::eval::{eval_toplevel_exprs_and_tests, load_toplevel_items, EvalError, Session, StdoutStderrMode};
+use crate::eval::{
+    eval_toplevel_exprs_and_tests, load_toplevel_items, EvalError, Session, StdoutStderrMode,
+};
 use crate::parser::ast::{IdGenerator, ToplevelItem};
 use crate::parser::position::Position;
 use crate::parser::vfs::{to_abs_path, to_project_relative, Vfs};

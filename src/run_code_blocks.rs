@@ -242,33 +242,20 @@ fn eval_code_block(
         pretty_print_json: false,
     };
 
-    // Separate definitions from expressions
-    let mut defs = vec![];
-    let mut exprs = vec![];
-    for item in items.iter() {
-        match item {
-            ToplevelItem::Expr(expr) => {
-                exprs.push(expr.clone());
-            }
-            _ => {
-                defs.push(item.clone());
-            }
-        }
-    }
-
-    let (load_diagnostics, _) = load_toplevel_items(&items, &mut block_env, Rc::clone(&ns));
-    print_diagnostics(project_root, &block_env.vfs, &load_diagnostics);
-
     // Evaluate each expression individually so we can get its value.
     let mut results = vec![];
-    for expr in exprs {
+    for item in &items {
+        let ToplevelItem::Expr(expr) = item else {
+            continue;
+        };
+
         // Check for //-> comment
         let expected_comment = extract_arrow_comment(markdown_src, expr.0.position.end_offset);
 
         // Evaluate this single expression
         match eval_toplevel_exprs_and_tests(
             &src_vfs_path,
-            &[ToplevelItem::Expr(expr.clone())],
+            std::slice::from_ref(item),
             &mut block_env,
             &session,
         ) {

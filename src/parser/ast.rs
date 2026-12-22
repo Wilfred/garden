@@ -660,7 +660,6 @@ impl Default for IdGenerator {
 }
 
 impl IdGenerator {
-    #[allow(clippy::should_implement_trait)]
     pub(crate) fn next(&mut self) -> SyntaxId {
         let next_id = self.next_id;
         self.next_id = SyntaxId(next_id.0 + 1);

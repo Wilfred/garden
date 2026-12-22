@@ -32,7 +32,7 @@ impl Vfs {
         );
 
         let mut vfs = Self::default();
-        let vfs_path = vfs.insert(Rc::new(path.clone()), src);
+        let vfs_path = vfs.insert(Rc::new(path), src);
         (vfs, vfs_path)
     }
 

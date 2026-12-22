@@ -49,7 +49,7 @@ pub(crate) fn extract_function(
         let Some(expr) = find_expr_of_id(&items, *expr_id) else {
             return Err("No expression found for the ID at the selected position.".to_owned());
         };
-        return extract_single_expr(
+        return Ok(extract_single_expr(
             src,
             &items,
             ns,
@@ -58,11 +58,18 @@ pub(crate) fn extract_function(
             *expr_id,
             &expr,
             name,
-        );
+        ));
     }
 
     if let Some(exprs) = find_block_selection(&items, offset, end_offset) {
-        return extract_exprs(src, &items, ns, &summary.id_to_ty, &exprs, name);
+        return Ok(extract_exprs(
+            src,
+            &items,
+            ns,
+            &summary.id_to_ty,
+            &exprs,
+            name,
+        ));
     }
 
     Err("No expression found at this selected position.".to_owned())
@@ -77,7 +84,7 @@ fn extract_single_expr(
     expr_id: SyntaxId,
     expr: &Expression,
     name: &str,
-) -> Result<String, String> {
+) -> String {
     let params = locals_outside_exprs(ns, id_to_ty, std::slice::from_ref(expr));
 
     let mut result = String::new();
@@ -119,7 +126,7 @@ fn extract_single_expr(
         }
     }
 
-    Ok(result)
+    result
 }
 
 fn extract_exprs(
@@ -129,7 +136,7 @@ fn extract_exprs(
     id_to_ty: &FxHashMap<SyntaxId, Type>,
     exprs: &[Rc<Expression>],
     name: &str,
-) -> Result<String, String> {
+) -> String {
     let first = exprs.first().expect("Selection must be non-empty");
     let last = exprs.last().expect("Selection must be non-empty");
 
@@ -170,7 +177,7 @@ fn extract_exprs(
         }
     }
 
-    Ok(result)
+    result
 }
 
 fn extracted_fun_src(

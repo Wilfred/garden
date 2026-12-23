@@ -1,0 +1,17 @@
+enum Op {
+  Add(Int),
+}
+
+public fun foo(): Op {
+  Op::Add(1)
+}
+
+// args: check
+// expected exit status: 1
+// expected stdout:
+// Error: Unbound symbol: `Op`. `Op` is a type, not a value.
+// 
+// -| src/test_files/check/unbound_type_as_value.gdn:6:3
+// 5| public fun foo(): Op {
+// 6|   Op::Add(1)
+// 7| } ^^

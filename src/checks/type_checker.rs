@@ -1850,7 +1850,10 @@ impl TypeCheckVisitor<'_> {
                 let available: Vec<&SymbolName> =
                     ns_names.iter().chain(local_names.iter()).collect();
 
-                let suggest = if let Some(similar) = most_similar(&available, &sym.name) {
+                let type_name = TypeName::from(&*sym.name.text);
+                let suggest = if self.env.get_type_def(&type_name).is_some() {
+                    format!(". `{}` is a type, not a value.", sym.name)
+                } else if let Some(similar) = most_similar(&available, &sym.name) {
                     fixes.push(Autofix {
                         description: format!("Use `{}` here.", similar),
                         position: sym.position.clone(),

@@ -5180,6 +5180,155 @@ fn check_param_types(
     Ok(())
 }
 
+/// Is the innermost pending work an assignment of the current method
+/// call's result to `variable`?
+///
+/// This is `x = x.append(y)`, or `x = x.set(i, y).or_throw()` when
+/// `via_or_throw` is true.
+fn result_is_assigned_to(frame: &StackFrame, variable: &Symbol, via_or_throw: bool) -> bool {
+    let mut pending = frame.exprs_to_eval.iter().rev().map(|(_, expr)| expr);
+
+    if via_or_throw {
+        let Some(Expression_::MethodCall(_, meth_name, paren_args)) =
+            pending.next().map(|expr| &expr.expr_)
+        else {
+            return false;
+        };
+        if meth_name.name.as_str() != "or_throw" || !paren_args.arguments.is_empty() {
+            return false;
+        }
+    }
+
+    matches!(
+        pending.next().map(|expr| &expr.expr_),
+        Some(Expression_::Assign(dest, _)) if dest.interned_id == variable.interned_id
+    )
+}
+
+/// Evaluate `x = x.append(y)` and `x = x.set(i, y).or_throw()` without
+/// copying the list, if `x` holds the only reference to it.
+///
+/// The arguments must already be evaluated. Returns false, leaving
+/// `env` unchanged, if the call needs to be evaluated normally.
+///
+/// `x` is updated before the assignment itself is evaluated, so we
+/// require that nothing between the two can throw or observe `x`.
+fn update_list_in_place(
+    env: &mut Env,
+    receiver_expr: &Expression,
+    meth_name: &SymbolName,
+    paren_args: &ParenthesizedArguments,
+) -> bool {
+    let Expression_::Variable(variable) = &receiver_expr.expr_ else {
+        return false;
+    };
+    let is_set = match (meth_name.as_str(), paren_args.arguments.len()) {
+        ("append", 1) => false,
+        ("set", 2) => true,
+        _ => return false,
+    };
+    if !result_is_assigned_to(env.current_frame(), variable, is_set) {
+        return false;
+    }
+
+    // Eval-up-to can stop before the assignment, and can evaluate the
+    // same expression repeatedly.
+    if env.eval_up_to_expr_id.is_some() {
+        return false;
+    }
+
+    let list_type_name = TypeName {
+        text: "List".into(),
+    };
+
+    // The first call must be evaluated normally, so its arguments are
+    // recorded for eval-up-to.
+    if !env
+        .prev_method_call_args
+        .get(&list_type_name)
+        .is_some_and(|calls| calls.contains_key(meth_name))
+    {
+        return false;
+    }
+
+    let get_method = |type_name: &TypeName, name: &SymbolName| {
+        Some(&env.types.get(type_name)?.methods.get(name)?.kind)
+    };
+    let Some(MethodKind::BuiltinMethod(_, Some(built_in_info))) =
+        get_method(&list_type_name, meth_name)
+    else {
+        return false;
+    };
+    if is_set {
+        // A user-defined replacement for `Option::or_throw` might throw.
+        let option_type_name = TypeName {
+            text: "Option".into(),
+        };
+        match get_method(&option_type_name, &SymbolName::from("or_throw")) {
+            Some(MethodKind::UserDefinedMethod(fun_info))
+                if fun_info.pos.path == built_in_info.pos.path => {}
+            _ => return false,
+        }
+    }
+
+    let frame = env.current_frame_mut();
+    let receiver_idx = frame.evalled_values.len() - paren_args.arguments.len() - 1;
+    let receiver_value = &frame.evalled_values[receiver_idx];
+
+    let Some(bound_value) = frame
+        .bindings
+        .block_bindings
+        .iter_mut()
+        .rev()
+        .find_map(|block| block.values.get_mut(&variable.interned_id))
+    else {
+        return false;
+    };
+
+    // The variable may have been reassigned while evaluating the
+    // arguments. If it wasn't, a uniquely owned list has two
+    // references: the variable and the value stack.
+    if !Rc::ptr_eq(&bound_value.0, &receiver_value.0) || Rc::strong_count(&bound_value.0) != 2 {
+        return false;
+    }
+
+    let Value_::List { items, .. } = receiver_value.as_ref() else {
+        return false;
+    };
+    let index = if is_set {
+        let Value_::Int(i) = frame.evalled_values[receiver_idx + 1].as_ref() else {
+            return false;
+        };
+        match usize::try_from(*i) {
+            Ok(i) if i < items.len() => Some(i),
+            _ => return false,
+        }
+    } else {
+        None
+    };
+
+    let new_item = frame
+        .evalled_values
+        .pop()
+        .expect("Value stack should contain the method arguments");
+    frame.evalled_values.truncate(receiver_idx);
+
+    let Some(Value_::List { items, elem_type }) = Rc::get_mut(&mut bound_value.0) else {
+        unreachable!("The variable should hold the only reference to a list")
+    };
+    *elem_type = Type::from_value(&new_item);
+    match index {
+        Some(index) => {
+            items.set_mut(index, new_item);
+        }
+        None => items.push_back_mut(new_item),
+    }
+
+    let result = bound_value.clone();
+    env.push_value(if is_set { Value::some(result) } else { result });
+    true
+}
+
 /// Evaluate a method call.
 ///
 /// If we're calling a userland method, return the new stackframe to
@@ -7372,6 +7521,10 @@ fn eval_expr(
         },
         Expression_::MethodCall(receiver_expr, meth_name, paren_args) => {
             if expr_state.done_subexpressions() {
+                if update_list_in_place(env, receiver_expr, &meth_name.name, paren_args) {
+                    return Ok(None);
+                }
+
                 let values = &env.current_frame().evalled_values;
                 let saved_values = values[values.len() - paren_args.arguments.len() - 1..].to_vec();
                 match eval_method_call(

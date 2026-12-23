@@ -1,0 +1,46 @@
+// Updating a list and assigning it back to the same variable must not
+// change other references to that list.
+
+let items = [1, 2, 3]
+let snapshots: List<List<Int>> = []
+for i in range(0, 3) {
+  items = items.append(i)
+  items = items.set(0, i).or_throw()
+  snapshots = snapshots.append(items)
+}
+println(string_repr(snapshots))
+
+let get_items = fun() { items }
+items = items.append(10)
+items = items.set(1, 20).or_throw()
+items = items.set(2, 30).or_throw()
+println(string_repr(items))
+println(string_repr(get_items()))
+
+// The variable is reassigned while evaluating the argument.
+items = items.append(if True {
+    items = [5]
+    2
+  } else {
+    3
+  })
+println(string_repr(items))
+
+items = items.set(9, 0).or_throw()
+
+// args: run
+// expected exit status: 1
+// expected stdout:
+// [[0, 2, 3, 0], [1, 2, 3, 0, 1], [2, 2, 3, 0, 1, 2]]
+// [2, 20, 30, 0, 1, 2, 10]
+// [2, 2, 3, 0, 1, 2]
+// [2, 20, 30, 0, 1, 2, 10, 2]
+
+// expected stderr:
+// Exception: Called `or_throw` on a `None` value.
+// ---| __prelude.gdn:931:13	 method or_throw(this: Option)()
+// 931|     None => throw("Called `or_throw` on a `None` value.")
+//    |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+// --| src/test_files/runtime/list_update_reassigned.gdn:29:9	 __toplevel__
+// 29| items = items.set(9, 0).or_throw()
+//   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^

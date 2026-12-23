@@ -38,6 +38,7 @@ use crate::parser::diagnostics::ErrorMessage;
 use crate::parser::diagnostics::MessagePart::*;
 use crate::parser::position::Position;
 use crate::parser::vfs::{VfsId, VfsPathBuf};
+use crate::parser::visitor::Visitor;
 use crate::type_defs::TypeDef;
 use crate::values::{Value, Value_};
 use crate::{msgcode, msglink, msgtext};
@@ -1614,8 +1615,16 @@ impl TypeCheckVisitor<'_> {
                                 .params
                                 .get(i)
                                 .map(|param| param_declared_note(param, param_ty));
+                            let mut notes = as_notes(note.as_ref());
+                            if let Some(arg) = paren_args.arguments.get(i) {
+                                notes.extend(self.missing_annotation_note(
+                                    &arg.expr.expr_,
+                                    param_ty,
+                                    arg_ty,
+                                ));
+                            }
                             self.diagnostics.push(Diagnostic {
-                                notes: as_notes(note.as_ref()),
+                                notes,
                                 fixes: vec![],
                                 severity: Severity::Error,
                                 message: format_type_mismatch(param_ty, arg_ty),
@@ -1742,8 +1751,16 @@ impl TypeCheckVisitor<'_> {
                     {
                         if !is_subtype(arg_ty, param_ty) {
                             let note = self.callee_param_note(recv, i, param_ty);
+                            let mut notes = as_notes(note.as_ref());
+                            if let Some(arg) = paren_args.arguments.get(i) {
+                                notes.extend(self.missing_annotation_note(
+                                    &arg.expr.expr_,
+                                    param_ty,
+                                    arg_ty,
+                                ));
+                            }
                             self.diagnostics.push(Diagnostic {
-                                notes: as_notes(note.as_ref()),
+                                notes,
                                 fixes: vec![],
                                 severity: Severity::Error,
                                 message: format_type_mismatch(param_ty, arg_ty),
@@ -2053,8 +2070,10 @@ impl TypeCheckVisitor<'_> {
         } else {
             for (operand, operand_ty) in [(lhs, &inferred_lhs_ty), (rhs, &inferred_rhs_ty)] {
                 if !is_subtype(operand_ty, &Type::float()) {
+                    let note =
+                        self.missing_annotation_note(&operand.expr_, &Type::float(), operand_ty);
                     self.diagnostics.push(Diagnostic {
-                        notes: vec![],
+                        notes: as_notes(note.as_ref()),
                         fixes: vec![],
                         severity: Severity::Error,
                         message: format_type_mismatch(&Type::float(), operand_ty),
@@ -2159,8 +2178,9 @@ impl TypeCheckVisitor<'_> {
 
         for (operand, operand_ty) in [(lhs, &inferred_lhs_ty), (rhs, &inferred_rhs_ty)] {
             if !is_subtype(operand_ty, &Type::int()) {
+                let note = self.missing_annotation_note(&operand.expr_, &Type::int(), operand_ty);
                 self.diagnostics.push(Diagnostic {
-                    notes: vec![],
+                    notes: as_notes(note.as_ref()),
                     fixes: vec![],
                     severity: Severity::Error,
                     message: format_type_mismatch(&Type::int(), operand_ty),
@@ -2654,6 +2674,56 @@ impl TypeCheckVisitor<'_> {
         }
     }
 
+    /// When `actual_ty` is `Any` because of a variable without a type
+    /// hint, return a note pointing at that variable's definition.
+    fn missing_annotation_note(
+        &self,
+        expr_: &Expression_,
+        expected_ty: &Type,
+        actual_ty: &Type,
+    ) -> Option<(ErrorMessage, Position)> {
+        if !matches!(actual_ty, Type::Any) {
+            return None;
+        }
+
+        if let Expression_::Variable(sym) = expr_ {
+            let (_, binding_pos) = self.bindings.get(&sym.name)?;
+            return Some((
+                ErrorMessage(vec![
+                    msgcode!("{}", sym.name),
+                    msgtext!(" has no type annotation, so its type is "),
+                    msgcode!("Any"),
+                    msgtext!(". Consider adding one, e.g. "),
+                    msgcode!("{}: {}", sym.name, expected_ty),
+                    msgtext!("."),
+                ]),
+                binding_pos.clone(),
+            ));
+        }
+
+        // Otherwise, look for a variable in this expression whose type
+        // is `Any`, such as `x` in `[x].first().or_throw()`.
+        let mut collector = VariableCollector { symbols: vec![] };
+        collector.visit_expr_(expr_);
+        collector.symbols.iter().find_map(|sym| {
+            let (ty, binding_pos) = self.bindings.get(&sym.name)?;
+            if !matches!(ty, Type::Any) {
+                return None;
+            }
+
+            Some((
+                ErrorMessage(vec![
+                    msgtext!("This expression has type "),
+                    msgcode!("Any"),
+                    msgtext!(" because "),
+                    msgcode!("{}", sym.name),
+                    msgtext!(" has no type annotation. Consider adding one here."),
+                ]),
+                binding_pos.clone(),
+            ))
+        })
+    }
+
     /// Check that `expr` has a type that is a subtype of
     /// `expected_ty`. Return the inferred type.
     ///
@@ -2871,8 +2941,11 @@ impl TypeCheckVisitor<'_> {
         };
 
         if !is_subtype(&ty, expected_ty) {
+            let mut notes = as_notes(expected_note);
+            notes.extend(self.missing_annotation_note(expr_, expected_ty, &ty));
+
             self.diagnostics.push(Diagnostic {
-                notes: as_notes(expected_note),
+                notes,
                 fixes: vec![],
                 severity: Severity::Error,
                 message: format_type_mismatch(expected_ty, &ty),
@@ -3587,4 +3660,18 @@ fn format_type_mismatch(expected_ty: &Type, actual_ty: &Type) -> ErrorMessage {
     parts.push(msgtext!("."));
 
     ErrorMessage(parts)
+}
+
+/// Collect the variables used in an expression, excluding those inside
+/// nested functions.
+struct VariableCollector {
+    symbols: Vec<Symbol>,
+}
+
+impl Visitor for VariableCollector {
+    fn visit_expr_variable(&mut self, symbol: &Symbol) {
+        self.symbols.push(symbol.clone());
+    }
+
+    fn visit_expr_fun_literal(&mut self, _: &FunInfo) {}
 }

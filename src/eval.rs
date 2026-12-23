@@ -5207,16 +5207,18 @@ fn eval_method_call(
 
     let receiver_type_name = type_representation(&receiver_value);
 
-    let prev_meth_calls_for_ty = env
-        .prev_method_call_args
-        .entry(receiver_type_name.clone())
-        .or_default();
+    if env.eval_up_to_active {
+        let prev_meth_calls_for_ty = env
+            .prev_method_call_args
+            .entry(receiver_type_name.clone())
+            .or_default();
 
-    if !prev_meth_calls_for_ty.contains_key(&meth_name.name) {
-        prev_meth_calls_for_ty.insert(
-            meth_name.name.clone(),
-            (receiver_value.clone(), arg_values.clone()),
-        );
+        if !prev_meth_calls_for_ty.contains_key(&meth_name.name) {
+            prev_meth_calls_for_ty.insert(
+                meth_name.name.clone(),
+                (receiver_value.clone(), arg_values.clone()),
+            );
+        }
     }
 
     let Some(receiver_type_and_methods) = env.types.get(&receiver_type_name) else {
